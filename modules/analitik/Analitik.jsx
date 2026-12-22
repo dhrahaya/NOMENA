@@ -20,6 +20,9 @@ export function Audit(){const {s}=useStore();
 export function Tarif(){const {toast}=useStore();
  return <><H>Tarif PerSus</H><Card>{[12,24,36,48].map(t=><Row key={t}><span>{t} bulan</span><Tag t="ok">Jasa flat 10%</Tag></Row>)}</Card>
   <H>Aturan baru</H><Field label="Tenor" placeholder="mis. 60 bulan"/><Field label="Jasa flat (%)" type="number" placeholder="10"/><Btn onClick={()=>toast("Tarif disimpan")}>Simpan tarif baru</Btn></>}
-export function Lainnya(){const {logout}=useStore(),r=useRouter();
- return <><H>Klaster anggota</H><Card>{[["Rendah",71],["Sedang",39],["Tinggi",6]].map(([a,b])=><Row key={a}><span>{a}</span><b>{b}</b></Row>)}</Card>
+export function Lainnya(){
+ return <><H>Klaster anggota</H><Card>{[["Rendah",71],["Sedang",39],["Tinggi",6]].map(([a,b])=><Row key={a}><span>{a}</span><b>{b}</b></Row>)}</Card></>}
+const ROLE_LABEL={pengelola:"Pengelola",pengurus:"Pengurus",pengawas:"Pengawas"};
+export function ProfilStaf(){const {s,logout}=useStore(),r=useRouter(),role=s.session?.role;
+ return <><H>Profil saya</H><Card>{[["Username",s.session?.user],["Peran",ROLE_LABEL[role]||role],["Unit kerja","PLN Semarang"],["Status","Aktif"]].map(([a,b])=><Row key={a}><Muted>{a}</Muted><b>{b}</b></Row>)}</Card>
   <Btn v="bad" onClick={()=>{logout();r.push("/staf")}}>Keluar</Btn></>}
