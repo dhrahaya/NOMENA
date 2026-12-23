@@ -1,2 +1,2 @@
-{"name":"NOMENA","short_name":"NOMENA","start_url":"/","display":"standalone","background_color":"#0a6aa6","theme_color":"#0a6aa6",
-"icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png"}]}
+{"name":"NOMENA","short_name":"NOMENA","start_url":"/NOMENA/","display":"standalone","background_color":"#0a6aa6","theme_color":"#0a6aa6",
+"icons":[{"src":"/NOMENA/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/NOMENA/icon-512.png","sizes":"512x512","type":"image/png"}]}

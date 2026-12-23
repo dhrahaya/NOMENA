@@ -18,7 +18,7 @@ export const useStore=()=>useContext(Ctx);
 export function Providers({children}){
  const [s,setS]=useState(init),[ready,setReady]=useState(false),[msg,setMsg]=useState(""),tm=useRef(null);
  useEffect(()=>{try{const j=localStorage.getItem("nomena2");if(j)setS(JSON.parse(j))}catch{}setReady(true);
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("/NOMENA/sw.js").catch(()=>{});
   return ()=>clearTimeout(tm.current)},[]);
  useEffect(()=>{if(ready)try{localStorage.setItem("nomena2",JSON.stringify(s))}catch{}},[s,ready]);
  const toast=t=>{clearTimeout(tm.current);setMsg(t);tm.current=setTimeout(()=>setMsg(""),2200)};
