@@ -3,7 +3,7 @@ import Link from "next/link";
 import {NAV} from "@/lib/nav";
 import {useStore} from "@/lib/store";
 export default function Shell({role,tab,children}){
- const nav=NAV[role],cur=nav.find(n=>n[0]===tab),{s}=useStore(),unread=s.notif.filter(n=>n.u===s.session?.user&&!n.read).length;
+ const nav=NAV[role],cur=nav.find(n=>n[0]===tab),{s}=useStore(),unread=(s.notif??[]).filter(n=>n.u===s.session?.user&&!n.read).length;
  return <div className="flex h-dvh flex-col">
   <header className="flex items-center justify-between border-b-[3px] border-accent bg-brand px-4 py-3 text-white">
    <div><small className="block text-[10px] opacity-80">{role==="anggota"?"Anggota":"Staf · "+role}</small><b className="text-base">{cur?.[1]}</b></div></header>
