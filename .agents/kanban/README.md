@@ -6,7 +6,7 @@ Papan ini memandu integrasi antarmuka Next.js yang sudah ada dengan Supabase. Se
 
 Untuk pembagian rentang FE-XX sampai FE-YY antara pemilik repo dan kontributor, gunakan [prompt kolaborasi melalui PR](PROMPTS.md). Mode itu mengizinkan beberapa kartu berurutan dan pengajuan PR sesuai penugasan. Prompt di bawah untuk satu kartu lokal.
 
-> Baca AGENTS.md, .agents/kanban/README.md dan supabase/README.md. Kerjakan satu kartu frontend bernomor terkecil di not-started yang semua dependensinya berada di done. Jika ada kartu in-progress milikmu, lanjutkan itu dahulu. Ikuti aturan papan, pertahankan perubahan pengguna, uji hasil dan catat bukti di kartu. Jangan mengubah backend, deploy, push atau melakukan transaksi produksi. Berhenti setelah satu kartu dan laporkan hasil, hambatan serta kartu berikutnya.
+> Baca AGENTS.md, .agents/kanban/README.md dan supabase/README.md. Kerjakan satu kartu siap dengan nomor terkecil atau lanjutkan kartu in-progress milikmu. Sebelum mengubah kode, pindahkan file kartu secara fisik dari not-started ke in-progress dengan git mv, pertahankan nama lengkapnya, isi pelaksana dan tanggal, lalu verifikasi file asal sudah tidak ada. Setelah seluruh kriteria lulus, centang dan catat bukti pengujian di kartu, lalu jalankan git mv dari in-progress ke done. Jika terhambat, catat penyebabnya dan biarkan kartu di in-progress. Verifikasi hanya satu file untuk ID tersebut di ketiga folder. Laporkan path awal, path akhir dan hasil uji. Jangan mengubah backend, deploy, push atau melakukan transaksi produksi. Berhenti setelah satu kartu.
 
 ## Cara memakai papan
 
