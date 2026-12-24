@@ -12,6 +12,7 @@ import {
 } from "react";
 import { supabase, pesanKonfigurasi } from "./supabase.js";
 import { api } from "./api.js";
+import { auth as authApi, alasanSesi } from "./auth.js";
 
 export const STAGES = [
   "Menunggu Pengelola",
@@ -30,6 +31,7 @@ const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
 // Data lokal kosong untuk modul yang belum dimigrasikan. Tanpa anggota/apps contoh.
+// Tidak ada penyimpanan sandi di store.
 const init = {
   session: null,
   jt: 25,
@@ -38,7 +40,17 @@ const init = {
   audit: [],
   apps: [],
   anggota: [],
-  acc: {},
+};
+
+// Deteksi tautan pemulihan sandi pada URL hash (static export + detectSessionInUrl).
+const hashPemulihan = () => {
+  try {
+    return /(^|[#&])type=recovery/.test(
+      typeof window !== "undefined" ? window.location.hash : "",
+    );
+  } catch {
+    return false;
+  }
 };
 
 const fmt = (d) =>
@@ -64,6 +76,8 @@ export function Providers({ children }) {
   const [ready, setReady] = useState(false);
   const [pesan, setPesan] = useState(supabase ? "" : pesanKonfigurasi);
   const [alasan, setAlasan] = useState(supabase ? "" : "konfigurasi");
+  const [pemulihan, setPemulihan] = useState(hashPemulihan);
+  const pemulihanRef = useRef(hashPemulihan());
   const [msg, setMsg] = useState("");
   const tm = useRef(null);
 
@@ -85,6 +99,7 @@ export function Providers({ children }) {
   // 403 = akun belum ditautkan (sesi tetap), 401 = sesi kedaluwarsa (keluar).
   const selesaikan = useCallback(
     async (authSession) => {
+      if (pemulihanRef.current) return { peran: null };
       if (!authSession) {
         bersihkan();
         setAlasan("");
@@ -106,23 +121,16 @@ export function Providers({ children }) {
         setPesan("");
         return { peran };
       } catch (e) {
-        let m = "Gagal memuat profil.";
-        if (e?.status === 403) {
-          setAlasan("belum_taut");
-          m = "Akun Anda belum ditautkan ke koperasi. Hubungi Pengelola.";
-        } else if (e?.status === 401) {
-          setAlasan("kedaluwarsa");
-          m = "Sesi berakhir. Silakan masuk lagi.";
+        const k = alasanSesi(e);
+        if (k.alasan === "kedaluwarsa") {
           try {
             await supabase.auth.signOut();
           } catch {}
-        } else {
-          setAlasan("gagal");
-          m = e?.message || m;
         }
         setS({ ...init });
-        setPesan(m);
-        return { error: m };
+        setAlasan(k.alasan);
+        setPesan(k.pesan);
+        return { error: k.pesan };
       }
     },
     [bersihkan],
@@ -141,7 +149,15 @@ export function Providers({ children }) {
     });
     const { data } = supabase.auth.onAuthStateChange((peristiwa, sesi) => {
       if (!aktif) return;
+      // Tautan pemulihan sandi: tampilkan layar perbarui sandi, jangan muat profil.
+      if (peristiwa === "PASSWORD_RECOVERY") {
+        pemulihanRef.current = true;
+        setPemulihan(true);
+        return;
+      }
       if (peristiwa === "SIGNED_OUT") {
+        pemulihanRef.current = false;
+        setPemulihan(false);
         bersihkan();
         setAlasan("");
         setPesan("");
@@ -207,6 +223,47 @@ export function Providers({ children }) {
     setPesan("");
   }, [bersihkan]);
 
+  // Alur Auth di luar siklus React. Hanya hasil sesi yang dikembalikan; sandi tidak disimpan.
+  const authDaftar = useCallback(async (email, sandi) => {
+    try {
+      return await authApi.daftar(email, sandi);
+    } catch {
+      return { error: pesanKonfigurasi };
+    }
+  }, []);
+
+  const lupaSandi = useCallback(async (email) => {
+    try {
+      return await authApi.lupa(email);
+    } catch {
+      return { error: pesanKonfigurasi };
+    }
+  }, []);
+
+  const perbaruiSandi = useCallback(async (sandi) => {
+    try {
+      return await authApi.perbarui(sandi);
+    } catch {
+      return { error: pesanKonfigurasi };
+    }
+  }, []);
+
+  // Tutup mode pemulihan: putus sesi pemulihan, buang hash dari URL, kosongkan data.
+  const selesaiPemulihan = useCallback(async () => {
+    pemulihanRef.current = false;
+    setPemulihan(false);
+    try {
+      await supabase?.auth.signOut();
+    } catch {}
+    try {
+      if (typeof window !== "undefined" && window.history?.replaceState)
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch {}
+    bersihkan();
+    setAlasan("");
+    setPesan("");
+  }, [bersihkan]);
+
   const upd = (a, fn, by) =>
     setS((st) => {
       const n = fn(st);
@@ -220,19 +277,10 @@ export function Providers({ children }) {
     });
   const role = s.session?.role;
 
-  // --- Aksi lokal modul yang belum dimigrasikan (diganti di FE-05..FE-16). ---
+  // --- Aksi lokal modul yang belum dimigrasikan (diganti di FE-06..FE-16). ---
+  // Pendaftaran anggota tidak lagi lewat store: registrasi memakai Supabase Auth
+  // (authDaftar); aktivasi keanggotaan dilakukan Pengelola via aksi Edge `daftar`.
   const X = {
-    daftar(n, u, p, k) {
-      if (!n || !u || !p) return "Nama, email, dan password wajib diisi";
-      if (p.length < 6) return "Password minimal 6 karakter";
-      if (Object.prototype.hasOwnProperty.call(s.acc, u)) return "Akun sudah dipakai";
-      upd("Anggota baru mendaftar: " + n, (st) => ({
-        ...st,
-        acc: { ...st.acc, [u]: { p, r: "anggota", ok: false } },
-        anggota: [...st.anggota, { n, unit: "PLN Semarang", k: k || "Aktif PLN", st: "Baru", u }],
-      }));
-      return null;
-    },
     verif(u) {
       upd("Verifikasi anggota " + u, (st) => ({
         ...st,
@@ -329,7 +377,23 @@ export function Providers({ children }) {
   };
 
   return (
-    <Ctx.Provider value={{ s, ready, pesan, alasan, toast, masuk, logout, ...X }}>
+    <Ctx.Provider
+      value={{
+        s,
+        ready,
+        pesan,
+        alasan,
+        toast,
+        masuk,
+        logout,
+        pemulihan,
+        authDaftar,
+        lupaSandi,
+        perbaruiSandi,
+        selesaiPemulihan,
+        ...X,
+      }}
+    >
       {children}
       {msg && (
         <div className="fixed bottom-20 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-xs text-white">
