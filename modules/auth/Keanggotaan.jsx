@@ -10,6 +10,13 @@ import {
   validasiProfil,
   muatDaftarAnggota,
 } from "@/lib/anggota";
+import {
+  JENIS_SIMPANAN,
+  JENIS_SETOR_MANUAL,
+  LABEL_JENIS_SIMPANAN,
+  ATURAN_PELEPASAN_SIMPANAN,
+  validasiTransaksiSimpanan,
+} from "@/lib/simpanan";
 import { useStore } from "@/lib/store";
 import { Card, Row, Muted, Tag, Btn, H, Field } from "@/components/ui";
 
@@ -51,6 +58,8 @@ export function Keanggotaan() {
   const [sedang, setSedang] = useState(false);
   const [editId, setEditId] = useState(null);
   const [g, setG] = useState({ nama: "", unit: UNIT_DEFAULT, kategori: "AKTIF_PLN" });
+  const [kasId, setKasId] = useState(null);
+  const [tk, setTk] = useState({ aksi: "setor", jenis: "SUKARELA", nominal: "", bukti: "" });
 
   const { status, data, error, ulang } = useBaca(
     () => muatDaftarAnggota(api, halaman, UKURAN_HALAMAN_ANGGOTA),
@@ -123,6 +132,41 @@ export function Keanggotaan() {
       ulang();
     } catch (err) {
       const pesan = err?.message || "Gagal memperbarui profil anggota.";
+      setGalatForm(pesan);
+      toast(pesan);
+    } finally {
+      setSedang(false);
+    }
+  };
+
+  const mulaiKas = (x) => {
+    setKasId(x.id_anggota);
+    setEditId(null);
+    setGalatForm("");
+    setTk({ aksi: "setor", jenis: "SUKARELA", nominal: "", bukti: "" });
+  };
+
+  const simpanKas = async (e, id_anggota) => {
+    e.preventDefault();
+    if (sedang) return;
+    setGalatForm("");
+    const cek = validasiTransaksiSimpanan({ id_anggota, ...tk });
+    if (!cek.ok) {
+      setGalatForm(cek.error);
+      return toast(cek.error);
+    }
+    setSedang(true);
+    try {
+      await api.panggil(cek.aksi, cek.payload);
+      toast(
+        cek.aksi === "setor"
+          ? "Setoran simpanan berhasil dicatat."
+          : "Penarikan simpanan berhasil dicatat.",
+      );
+      setKasId(null);
+      ulang();
+    } catch (err) {
+      const pesan = err?.message || "Gagal memproses transaksi simpanan.";
       setGalatForm(pesan);
       toast(pesan);
     } finally {
@@ -297,12 +341,97 @@ export function Keanggotaan() {
               <button
                 type="button"
                 disabled={sedang}
+                onClick={() => mulaiKas(x)}
+                className="flex-1 rounded-lg border border-brand py-1.5 text-brand disabled:opacity-50"
+              >
+                Simpanan
+              </button>
+              <button
+                type="button"
+                disabled={sedang}
                 onClick={() => prosesKeluar(x)}
                 className="flex-1 rounded-lg border border-red-600 py-1.5 text-red-600 disabled:opacity-50"
               >
                 Keluar
               </button>
             </div>
+          )}
+          {kasId === x.id_anggota && (
+            <form onSubmit={(e) => simpanKas(e, x.id_anggota)} className="mt-2 border-t pt-2">
+              <label className="block text-[10px] text-slate-500">
+                Aksi
+                <select
+                  value={tk.aksi}
+                  onChange={(e) => {
+                    const aksi = e.target.value;
+                    setTk((prev) => ({
+                      ...prev,
+                      aksi,
+                      jenis:
+                        aksi === "setor" && !JENIS_SETOR_MANUAL.includes(prev.jenis)
+                          ? "SUKARELA"
+                          : prev.jenis,
+                    }));
+                  }}
+                  disabled={sedang}
+                  className="mb-2 mt-1 w-full rounded-lg border bg-white p-2.5 text-[13px]"
+                >
+                  <option value="setor">Setor (manual: SUKARELA / KHUSUS)</option>
+                  <option value="tarik">Tarik</option>
+                </select>
+              </label>
+              <label className="block text-[10px] text-slate-500">
+                Jenis simpanan
+                <select
+                  value={tk.jenis}
+                  onChange={(e) => setTk((prev) => ({ ...prev, jenis: e.target.value }))}
+                  disabled={sedang}
+                  className="mb-2 mt-1 w-full rounded-lg border bg-white p-2.5 text-[13px]"
+                >
+                  {(tk.aksi === "setor" ? JENIS_SETOR_MANUAL : JENIS_SIMPANAN).map((j) => (
+                    <option key={j} value={j}>
+                      {LABEL_JENIS_SIMPANAN[j]} ({j})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Muted>{ATURAN_PELEPASAN_SIMPANAN[tk.jenis]}</Muted>
+              <Field
+                label="Nominal (Rp)"
+                type="number"
+                min="1"
+                placeholder="100000"
+                value={tk.nominal}
+                onChange={(e) => setTk((prev) => ({ ...prev, nominal: e.target.value }))}
+                disabled={sedang}
+              />
+              <Field
+                label="Nomor referensi bukti unik"
+                placeholder="BUKTI-SMP-001"
+                value={tk.bukti}
+                onChange={(e) => setTk((prev) => ({ ...prev, bukti: e.target.value }))}
+                disabled={sedang}
+              />
+              {galatForm && (
+                <div className="mb-2 rounded-lg bg-red-50 p-2 text-xs text-red-700">
+                  {galatForm}
+                </div>
+              )}
+              <Btn type="submit" disabled={sedang}>
+                {sedang ? "Memproses..." : tk.aksi === "setor" ? "Catat setoran" : "Catat penarikan"}
+              </Btn>
+              <Btn
+                type="button"
+                v="line"
+                disabled={sedang}
+                onClick={() => {
+                  setKasId(null);
+                  setGalatForm("");
+                }}
+              >
+                Batal
+              </Btn>
+            </form>
           )}
           {editId === x.id_anggota && (
             <form onSubmit={(e) => simpanProfil(e, x.id_anggota)} className="mt-2 border-t pt-2">

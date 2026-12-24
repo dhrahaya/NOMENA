@@ -3,6 +3,8 @@ import {useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useStore,STAGES} from "@/lib/store";
+import {api,useBaca} from "@/lib/api";
+import {JENIS_SIMPANAN,LABEL_JENIS_SIMPANAN,ATURAN_PELEPASAN_SIMPANAN,hitungSaldoPerJenis,muatSemuaSimpanan} from "@/lib/simpanan";
 import {Card,Row,Muted,Tag,Btn,H,Hero,Seg,rp} from "@/components/ui";
 const useMe=()=>{const st=useStore();const u=st.s.session?.user;return {...st,u,me:st.s.anggota.find(x=>x.u===u)||{}}};
 
@@ -30,8 +32,36 @@ export function Ajukan(){
    <Tag t={a.rej?"bad":a.stage===3?"ok":"warn"}>{a.rej?"Ditolak":STAGES[a.stage]}</Tag></Row>
    {a.rej&&<div className="mt-1 rounded-lg bg-red-50 p-2 text-xs text-red-700">Ditolak oleh {a.rej.by}. Alasan: {a.rej.alasan}</div>}</Card>)}</>}
 
-export function Simpanan(){return <><H>Simpanan saya</H><Card>{[["Pokok","Sekali","25.000"],["Wajib","Bulanan","5.400.000"],["SWRP sukarela","Bulanan","240.000"],["Sukarela","Bebas","760.000"]].map(([a,b,c])=><Row key={a}><div>{a}<div><Muted>{b}</Muted></div></div><b>Rp {c}</b></Row>)}</Card>
- <H>Setoran terakhir</H><Card><Row><span>Wajib November</span><b>Rp 200.000</b></Row><Row><span>Wajib Oktober</span><b>Rp 200.000</b></Row></Card></>}
+export function Simpanan(){
+ const {status,data,error,ulang}=useBaca(()=>muatSemuaSimpanan(api),[]);
+ const baris=Array.isArray(data)?data:[];
+ const saldo=hitungSaldoPerJenis(baris);
+ const urutTerbaru=[...baris].reverse();
+
+ return <><H>Simpanan saya</H>
+  {status==="memuat"&&<Card><Muted>Memuat saldo dan riwayat simpanan...</Muted></Card>}
+  {status==="gagal"&&<Card><div className="text-xs text-red-700">{error?.message||"Gagal memuat simpanan."}</div><Btn v="line" onClick={ulang}>Muat ulang</Btn></Card>}
+  <Card>
+   <Muted>Anggota hanya memiliki akses baca. Saldo dihitung dari seluruh halaman transaksi (nominal × arah).</Muted>
+   {JENIS_SIMPANAN.map(j=><div key={j} className="mt-1.5 border-t pt-1.5 first:border-t-0 first:pt-0">
+    <Row>
+     <div><b>{LABEL_JENIS_SIMPANAN[j]}</b><div><Muted>{ATURAN_PELEPASAN_SIMPANAN[j]}</Muted></div></div>
+     <b>{rp(saldo[j]||0)}</b>
+    </Row>
+   </div>)}
+  </Card>
+  <H>Riwayat transaksi</H>
+  {status!=="memuat"&&status!=="gagal"&&urutTerbaru.length===0&&<Card><Muted>Belum ada transaksi simpanan tercatat.</Muted></Card>}
+  {urutTerbaru.map(r=><Card key={r.id_simpanan}>
+   <Row>
+    <div><b>{LABEL_JENIS_SIMPANAN[r.jenis_simpanan]||r.jenis_simpanan}</b><div><Muted>{r.bukti||"—"} · {r.created_at?new Date(r.created_at).toLocaleDateString("id-ID"):""}</Muted></div></div>
+    <div className="text-right">
+     <b>{Number(r.arah)>=0?"+":"-"}{rp(Math.abs(Number(r.nominal)||0))}</b>
+     <div><Tag t={r.terkunci?"warn":"ok"}>{r.terkunci?"Terkunci":"Bebas"}</Tag></div>
+    </div>
+   </Row>
+  </Card>)}
+ </>}
 
 export function Riwayat(){const {s,u,bayar}=useMe(),[f,setF]=useState(0),ls=s.loans.filter(l=>l.u===u);
  return <><H>Riwayat angsuran</H><Seg items={["Semua","Lunas","Belum"]} value={f} onChange={setF}/>
