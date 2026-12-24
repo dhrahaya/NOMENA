@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
+import { HOME } from "@/lib/nav";
 import Shell from "@/components/Shell";
 import {
   Beranda,
@@ -62,7 +63,7 @@ export default function RoleTabClient() {
     if (ready && !ok)
       r.replace(
         s.session
-          ? `/${s.session.role}/${s.session.role === "anggota" ? "beranda" : "kas"}`
+          ? `/${s.session.role}/${HOME[s.session.role]}`
           : role === "anggota"
             ? "/"
             : "/staf",

@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useStore} from "@/lib/store";
@@ -7,17 +7,24 @@ import {HOME} from "@/lib/nav";
 import {Btn,Field,Hero,Card,Muted} from "@/components/ui";
 
 export function LoginForm({staf}){
- const {login,toast}=useStore(),r=useRouter(),[u,setU]=useState(""),[p,setP]=useState("");
- const submit=e=>{e.preventDefault();const x=login(u.trim().toLowerCase(),p,staf);
-  if(x.err)toast(x.err);else r.push(`/${x.role}/${HOME[x.role]}`)};
+ const {masuk,toast,s,ready,pesan}=useStore(),r=useRouter(),
+  [u,setU]=useState(""),[p,setP]=useState(""),[busy,setBusy]=useState(false);
+ // Sudah masuk: langsung ke beranda peran, jangan tampilkan form.
+ useEffect(()=>{if(ready&&s.session)r.replace(`/${s.session.role}/${HOME[s.session.role]}`)},[ready,s.session,r]);
+ const submit=async e=>{e.preventDefault();if(busy)return;setBusy(true);
+  try{const x=await masuk(u.trim(),p,staf);
+   if(x?.error){toast(x.error);return}
+   r.replace(`/${x.peran}/${HOME[x.peran]}`);
+  }finally{setBusy(false)}};
  return <form onSubmit={submit} className="p-4 pt-8">
   <Hero small="Koperasi Karyawan Luminitu" big={staf?"NOMENA Staf":"NOMENA"} note={staf?"Pengelola, Pengurus, dan Pengawas":"Simpan pinjam PLN Semarang"}/>
-  <Field label="Username" value={u} onChange={e=>setU(e.target.value)} placeholder="Username" autoComplete="username"/>
+  {pesan?<p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[12px] text-amber-800">{pesan}</p>:null}
+  <Field label="Email" type="email" value={u} onChange={e=>setU(e.target.value)} placeholder="nama@contoh.id" autoComplete="email"/>
   <Field label="Kata sandi" type="password" value={p} onChange={e=>setP(e.target.value)} placeholder="Kata sandi" autoComplete="current-password"/>
-  <Btn type="submit">{staf?"Masuk staf":"Masuk"}</Btn>
-  {staf?<><Link href="/" className="mt-2 block w-full rounded-lg border border-brand bg-white py-2.5 text-center text-sm font-semibold text-brand">‹ Login anggota</Link><p><Muted>Akun demo: pengelola, pengurus, atau pengawas. Kata sandi: demo123</Muted></p></>
+  <Btn type="submit" disabled={busy}>{busy?"Memproses…":(staf?"Masuk staf":"Masuk")}</Btn>
+  {staf?<Link href="/" className="mt-2 block w-full rounded-lg border border-brand bg-white py-2.5 text-center text-sm font-semibold text-brand">‹ Login anggota</Link>
   :<><Card className="mt-4"><b>Belum menjadi anggota?</b><div><Muted>Daftar dulu. Akun aktif setelah diverifikasi Pengelola.</Muted></div><Link href="/daftar" className="mt-2 block w-full rounded-lg border border-brand bg-white py-2.5 text-center text-sm font-semibold text-brand">Daftar anggota baru</Link></Card>
-   <p><Muted>Akun demo: sari / demo123</Muted></p><Link href="/staf" className="mt-2 block w-full rounded-lg border border-brand bg-white py-2.5 text-center text-sm font-semibold text-brand">Masuk sebagai staf</Link></>}
+   <Link href="/staf" className="mt-2 block w-full rounded-lg border border-brand bg-white py-2.5 text-center text-sm font-semibold text-brand">Masuk sebagai staf</Link></>}
  </form>}
 
 export function DaftarForm(){
