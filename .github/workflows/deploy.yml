@@ -35,6 +35,11 @@ jobs:
 
       - name: Build static export
         run: npm run build
+        env:
+          # Dipetakan dari GitHub Actions Variables (Settings → Secrets and variables → Actions → Variables).
+          # Hanya publishable/anon key; jangan pernah menaruh service_role di sini.
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
