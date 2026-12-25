@@ -1,11 +1,12 @@
 "use client";
-import {useState} from "react";
+import {useState,useEffect,useRef} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useStore,STAGES} from "@/lib/store";
 import {api,useBaca} from "@/lib/api";
+import {TENOR_SIMULASI,METODE_PENCAIRAN,LABEL_STATUS_PINJAMAN,buatRequestId,validasiSimulasi,validasiAjukan,muatPinjaman} from "@/lib/pinjaman";
 import {JENIS_SIMPANAN,LABEL_JENIS_SIMPANAN,ATURAN_PELEPASAN_SIMPANAN,hitungSaldoPerJenis,muatSemuaSimpanan} from "@/lib/simpanan";
-import {Card,Row,Muted,Tag,Btn,H,Hero,Seg,rp} from "@/components/ui";
+import {Card,Row,Muted,Tag,Btn,H,Hero,Seg,Field,rp} from "@/components/ui";
 const useMe=()=>{const st=useStore();const u=st.s.session?.user;return {...st,u,me:st.s.anggota.find(x=>x.u===u)||{}}};
 
 export function Beranda(){const {s,u,me,markRead}=useMe(),ls=s.loans.filter(l=>l.u===u),ns=s.notif.filter(n=>n.u===u),unread=ns.filter(n=>!n.read).length;
@@ -22,15 +23,100 @@ export function Beranda(){const {s,u,me,markRead}=useMe(),ls=s.loans.filter(l=>l
   {unread>0&&<Btn v="line" onClick={()=>markRead(u)}>Tandai semua dibaca</Btn>}</>}
 
 export function Ajukan(){
- const {s,u,ajukan,toast}=useMe(),[t,setT]=useState(12),pk=12e6/t,j=pk*.1,mine=s.apps.filter(a=>a.u===u);
- return <><H>Pinjaman KTA</H><Card><Row><Muted>Nominal pinjaman</Muted><b>Rp 12.000.000</b></Row></Card>
-  <Seg items={[12,24,36,48].map(x=>x+" bln")} value={[12,24,36,48].indexOf(t)} onChange={i=>setT([12,24,36,48][i])}/>
-  <Card>{[["Pokok per bulan",pk],["Jasa flat 10%",j],["Total angsuran",pk+j],["Potongan SWRP",240000],["Dana cair bersih",12e6-240000]].map(([a,b])=><Row key={a}><span>{a}</span><b>{rp(b)}</b></Row>)}</Card>
-  <Btn onClick={()=>{ajukan(t);toast("Pengajuan terkirim")}}>Kirim pengajuan</Btn>
-  <H>Status pengajuan</H>{mine.length===0&&<Card><Muted>Belum ada pengajuan.</Muted></Card>}
-  {mine.map(a=><Card key={a.no}><Row><div><b>{a.no}</b><div><Muted>{rp(a.amt)} · {a.tenor} bln</Muted></div></div>
-   <Tag t={a.rej?"bad":a.stage===3?"ok":"warn"}>{a.rej?"Ditolak":STAGES[a.stage]}</Tag></Row>
-   {a.rej&&<div className="mt-1 rounded-lg bg-red-50 p-2 text-xs text-red-700">Ditolak oleh {a.rej.by}. Alasan: {a.rej.alasan}</div>}</Card>)}</>}
+ const {toast}=useStore();
+ const [plafon,setPlafon]=useState("12000000");
+ const [tenor,setTenor]=useState(12);
+ const [metode,setMetode]=useState("TRANSFER");
+ const [tujuan,setTujuan]=useState("");
+ const [sim,setSim]=useState({status:"idle",data:null,error:null});
+ const [reqId,setReqId]=useState(()=>buatRequestId());
+ const [sedang,setSedang]=useState(false);
+ const [galat,setGalat]=useState("");
+ const seqRef=useRef(0);
+ const {status:stList,data:listData,ulang:ulangList}=useBaca(()=>muatPinjaman(api),[]);
+ const mine=Array.isArray(listData)?listData:[];
+
+ useEffect(()=>{
+  const cek=validasiSimulasi({plafon,tenor});
+  if(!cek.ok){setSim({status:"gagal",data:null,error:cek.error});return}
+  const seq=++seqRef.current;
+  setSim({status:"memuat",data:null,error:null});
+  api.panggil("simulasi",cek.payload).then(
+   data=>{if(seq===seqRef.current)setSim({status:"sukses",data,error:null})},
+   err=>{if(seq===seqRef.current)setSim({status:"gagal",data:null,error:err?.message||"Simulasi gagal."})}
+  );
+ },[plafon,tenor]);
+
+ const kirim=async e=>{
+  e.preventDefault();
+  if(sedang)return;
+  setGalat("");
+  const d=sim.data;
+  const cek=validasiAjukan({plafon,tenor,id_aturan:d?.id_aturan,metode,tujuan,request_id:reqId});
+  if(!cek.ok){setGalat(cek.error);return toast(cek.error)}
+  setSedang(true);
+  try{
+   await api.panggil("ajukan",cek.payload);
+   toast("Pengajuan terkirim (DIAJUKAN).");
+   setTujuan("");
+   setReqId(buatRequestId());
+   ulangList();
+  }catch(err){
+   if(err?.status===409){
+    const pesan="Tiket duplikat (409). Periksa daftar status pengajuan sebelum membuat tiket baru.";
+    setGalat(pesan);toast(pesan);ulangList();
+   }else{
+    const pesan=err?.message||"Gagal mengirim pengajuan.";
+    setGalat(pesan);toast(pesan);
+   }
+  }finally{
+   setSedang(false);
+  }
+ };
+
+ const d=sim.data;
+ return <><H>Pinjaman KTA</H>
+  <form onSubmit={kirim}>
+   <Card>
+    <Field label="Plafon pinjaman (Rp)" type="number" min="1" value={plafon} onChange={e=>setPlafon(e.target.value)} disabled={sedang}/>
+    <div className="mb-2"><Muted>Pilih tenor</Muted></div>
+    <Seg items={TENOR_SIMULASI.map(x=>x+" bln")} value={TENOR_SIMULASI.indexOf(tenor)} onChange={i=>setTenor(TENOR_SIMULASI[i])}/>
+    <label className="mt-2 block text-[10px] text-slate-500">Metode pencairan
+     <select value={metode} onChange={e=>setMetode(e.target.value)} disabled={sedang} className="mb-2 mt-1 w-full rounded-lg border bg-white p-2.5 text-[13px]">
+      {METODE_PENCAIRAN.map(m=><option key={m} value={m}>{m}</option>)}
+     </select>
+    </label>
+    <Field label="Tujuan pinjaman" placeholder="mis. Renovasi rumah" value={tujuan} onChange={e=>setTujuan(e.target.value)} disabled={sedang}/>
+   </Card>
+
+   {sim.status==="memuat"&&<Card><Muted>Menghitung simulasi terbaru...</Muted></Card>}
+   {sim.status==="gagal"&&<Card><div className="text-xs text-red-700">{sim.error}</div></Card>}
+   {sim.status==="sukses"&&d&&<Card>
+    {d.flag_plafon_khusus&&<div className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">Peringatan: plafon di atas Rp30.000.000 (flag plafon khusus).</div>}
+    {[
+     ["Pokok per bulan",d.pokok_bulanan??d.pokok],
+     ["Jasa per bulan",d.jasa_bulanan??d.jasa],
+     ["Total angsuran",d.total_angsuran??d.angsuran],
+     ["Potongan SWKP",d.swkp_nominal??d.swkp],
+     ["Dana cair bersih",d.dana_bersih??d.bersih],
+    ].map(([a,b])=><Row key={a}><span>{a}</span><b>{rp(Number(b)||0)}</b></Row>)}
+   </Card>}
+
+   {galat&&<div className="mb-2 rounded-lg bg-red-50 p-2 text-xs text-red-700">{galat}</div>}
+   <Btn type="submit" disabled={sedang||sim.status!=="sukses"}>{sedang?"Mengirim...":"Kirim pengajuan"}</Btn>
+  </form>
+
+  <H>Status pengajuan</H>
+  {stList==="memuat"&&<Card><Muted>Memuat pengajuan...</Muted></Card>}
+  {stList!=="memuat"&&mine.length===0&&<Card><Muted>Belum ada pengajuan.</Muted></Card>}
+  {mine.map(a=><Card key={a.id_pinjaman}>
+   <Row>
+    <div><b>{a.id_pinjaman}</b><div><Muted>{rp(Number(a.plafon)||0)} · {a.tenor_bulan} bln</Muted></div></div>
+    <Tag t={a.status_pinjaman==="DITOLAK"?"bad":a.status_pinjaman==="LUNAS"||a.status_pinjaman==="AKTIF"?"ok":"warn"}>{LABEL_STATUS_PINJAMAN[a.status_pinjaman]||a.status_pinjaman}</Tag>
+   </Row>
+   {a.catatan_penolakan&&<div className="mt-1 rounded-lg bg-red-50 p-2 text-xs text-red-700">{a.catatan_penolakan}</div>}
+  </Card>)}
+ </>}
 
 export function Simpanan(){
  const {status,data,error,ulang}=useBaca(()=>muatSemuaSimpanan(api),[]);
