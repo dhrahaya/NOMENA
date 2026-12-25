@@ -1,89 +1,149 @@
 # NOMENA
- 
-Aplikasi simpan pinjam **Koperasi Karyawan PLN Semarang** berbasis PWA (mobile-first), dibuat dengan Next.js dan Tailwind CSS.
- 
+
+Aplikasi simpan pinjam **Koperasi Karyawan PLN Semarang** berbasis PWA (mobile-first), dibuat dengan Next.js, Tailwind CSS, dan **Supabase** (Auth, PostgreSQL + RLS, serta Edge Function `nomena`).
+
 **Demo langsung: https://dhrahaya.github.io/NOMENA/**
- 
+
 - Login anggota: https://dhrahaya.github.io/NOMENA/
 - Login staf (Pengelola, Pengurus, Pengawas): https://dhrahaya.github.io/NOMENA/staf/
-- Pendaftaran anggota baru: https://dhrahaya.github.io/NOMENA/daftar/
- 
-Aplikasi ini berupa prototipe frontend. Data disimpan di peramban (localStorage) masing-masing pengunjung, tidak ada server atau database, dan tidak dibagikan antar perangkat.
- 
-## Akun demo
- 
-Kata sandi semua akun: `demo123`
- 
-| Peran | Username | Halaman login |
-|---|---|---|
-| Anggota | `sari`, `budi`, `dewi` | `/` |
-| Pengelola | `pengelola` | `/staf/` |
-| Pengurus | `pengurus` | `/staf/` |
-| Pengawas | `pengawas` | `/staf/` |
- 
-Anggota baru bisa mendaftar lewat halaman Daftar. Akunnya aktif setelah diverifikasi oleh Pengelola.
- 
-## Fitur
- 
-**Anggota**
-- Beranda: pinjaman aktif, sisa pokok, angsuran berikutnya, dan pemberitahuan.
-- Ajukan pinjaman KTA dengan simulasi tenor 12/24/36/48 bulan, lalu pantau status dan alasan penolakan.
-- Simpanan, riwayat angsuran (dengan simulasi bayar cicilan), dan profil (ubah tanggal jatuh tempo).
- 
-**Pengelola**
-- Keanggotaan: cari, verifikasi pendaftar, tambah anggota, ubah data, reset sandi, nonaktifkan atau aktifkan akun.
-- Analisis kredit, rekonsiliasi mutasi bank, dan tagihan auto-debit.
- 
-**Pengurus**
-- Persetujuan pengajuan, tarif PerSus, dan laporan R&T.
- 
-**Pengawas**
-- Validasi akhir (pencairan), tunggakan NPL, laporan triwulan, dan jejak audit.
- 
-**Alur persetujuan berjenjang:** Anggota mengajukan, lalu Pengelola menganalisis, Pengurus menyetujui, dan Pengawas memvalidasi. Setelah itu dana cair dan jadwal angsuran dibuat. Penolakan di tahap mana pun wajib disertai alasan, dan anggota diberi notifikasi di setiap perubahan status. Semua tindakan tercatat di jejak audit.
- 
+- Pendaftaran akun baru: https://dhrahaya.github.io/NOMENA/daftar/
+
+Frontend diekspor sebagai situs statis (`output: "export"`) ke GitHub Pages. Seluruh autentikasi memakai Supabase Auth, pembacaan data memakai RLS melalui browser client, dan mutasi bisnis dikirim ke Edge Function `nomena`. Mode demo `localStorage` lama telah dilepas (cache demo lama otomatis dibersihkan saat logout/reset sesi).
+
+## Akun & Autentikasi
+
+Akun demo (`demo123`) sudah tidak digunakan. Aplikasi sekarang memakai **email dan kata sandi** melalui Supabase Auth (termasuk fitur **Lupa kata sandi** dan **Perbarui kata sandi**).
+
+- **Pendaftaran anggota (`/daftar/`)**: hanya membuat akun Supabase Auth dan tidak langsung memberi akses koperasi. Akun baru aktif setelah email dikonfirmasi dan diverifikasi/ditautkan oleh **Pengelola** lewat aksi `daftar`.
+- **Akun staf (`PENGELOLA`, `PENGURUS`, `PENGAWAS`)**: didaftarkan oleh administrator database menggunakan `private.petugas_baru(...)` setelah email petugas terkonfirmasi. Lihat detailnya di [supabase/README.md](supabase/README.md).
+- **Otorisasi peran**: peran bisnis dibaca dari aksi Edge `saya` (`peran_sistem`), sedangkan pembatasan data dijalankan di database melalui RLS.
+
+## Fitur & Status Integrasi
+
+Integrasi frontend dilacak pada papan kanban di [.agents/kanban/](.agents/kanban/README.md).
+
+**Sudah terhubung ke Supabase (FE-01 s.d. FE-13)**
+
+- **Autentikasi & sesi** (`/` , `/staf/`, `/daftar/`): login Supabase Auth, lupa/perbarui sandi, deteksi akun belum ditautkan (`403`), dan pemisahan registrasi Auth dari aktivasi anggota.
+- **Anggota**:
+  - Beranda: ringkasan pinjaman aktif, notifikasi, dan status pengajuan.
+  - Ajukan pinjaman KTA: simulasi tenor 12/24/36/48 bulan berdasarkan tarif PerSus aktif, pengajuan dengan `request_id`, metode `TRANSFER`/`TUNAI`.
+  - Simpanan: saldo per jenis (`POKOK`, `WAJIB`, `SWKP`, `SUKARELA`, `KHUSUS`) yang dihitung dari transaksi `nominal × arah`.
+  - Riwayat & profil: pemantauan angsuran serta pengaturan tanggal jatuh tempo (1–28, default 25, terkunci selama ada pengajuan berjalan).
+- **Pengelola**:
+  - Keanggotaan: daftar berhalaman (pagination), verifikasi/aktivasi anggota (`daftar`), ubah profil, penonaktifan (`keluar`), serta catat transaksi setor/tarik simpanan (`setor`, `tarik`).
+  - Analisis & pencairan: analisis kredit, keputusan tahap Pengelola, dan konfirmasi pencairan fisik (`cair`) dengan nomor bukti unik.
+  - Tagihan auto-debit: ekspor tagihan bulanan per tanggal (XLSX/CSV).
+  - Mutasi bank: unggah berkas mutasi CSV/XLSX (maks. 2 MB) dan koreksi anomali/belum teridentifikasi.
+- **Pengurus**:
+  - Persetujuan pengajuan tahap Pengurus.
+  - Tarif PerSus: daftar tarif aktif/riwayat dan penambahan versi tarif baru per tenor (input persen manusia dikonversi otomatis ke pecahan).
+- **Pengawas**:
+  - Validasi pengajuan tahap Pengawas.
+
+**Belum dimigrasikan (FE-14 s.d. FE-16)**
+
+- **Kas, NPL, dan Laporan** (`modules/analitik/Analitik.jsx`): masih berupa tampilan statis, menunggu FE-14.
+- **Jejak Audit & Klaster Risiko**: menunggu koneksi ke `audit_log` dan aksi `klaster` pada FE-15.
+- **Pembersihan sisa placeholder & QA end-to-end**: termasuk verifikasi akhir cache PWA (`public/sw.js`) pada FE-16.
+
+**Alur persetujuan berjenjang:** Anggota mengajukan tiket KTA → **Pengelola** menganalisis dan memutus (`DISETUJUI`/`DITOLAK`) → **Pengurus** memutus → **Pengawas** memutus → **Pengelola** mengonfirmasi pencairan fisik (`cair`) dengan bukti unik. Kontrak lengkap API Edge dan skema database ada di [supabase/README.md](supabase/README.md).
+
+## Konfigurasi Environment
+
+Salin [`.env.example`](.env.example) menjadi `.env.local` (jangan di-commit) dan isi nilainya:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+```
+
+- Gunakan **publishable/anon key** dari proyek Supabase. Jangan pernah menaruh `service_role` di kode frontend, `.env.local` klien, atau repository.
+- Untuk build CI/GitHub Pages, kedua variabel tersebut diisi lewat **GitHub Actions → Settings → Secrets and variables → Actions → Variables**.
+- Pada Supabase Auth (**Authentication → URL Configuration**), pastikan **Site URL** dan **Redirect URLs** mencakup alamat frontend dengan akhiran `/NOMENA/` (mis. `https://<akun>.github.io/NOMENA/` dan `http://localhost:3000/NOMENA/`).
+
 ## Menjalankan di komputer
- 
-Prasyarat: [Node.js](https://nodejs.org) versi LTS.
- 
+
+Prasyarat: [Node.js](https://nodejs.org) versi LTS (CI menggunakan Node 22).
+
 ```bash
 npm install
+cp .env.example .env.local
+# isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 npm run dev
 ```
- 
+
 Buka **http://localhost:3000/NOMENA/** (perhatikan `/NOMENA/` di belakang alamat).
- 
-## Struktur proyek (mengikuti CMP-01)
- 
+
+Untuk membangun ekspor statis ke folder `./out`:
+
+```bash
+npm run build
 ```
-app/                      rute Next.js (login, /staf, /daftar, /[role]/[tab])
-components/               Shell (header, navigasi bawah, tombol Keluar), ui, RoleTab
-lib/store.jsx             data sementara di localStorage + aksi aplikasi
-lib/nav.js                menu per peran
-modules/auth/             login, pendaftaran, keanggotaan (Modul Auth & RBAC)
-modules/simpan-pinjam/    layar Anggota (Modul Core Simpan Pinjam)
-modules/approval/         Analisis, Persetujuan, Validasi (Modul Approval Workflow)
-modules/rekonsiliasi/     Mutasi, Tagihan (Modul Rekonsiliasi & Tagihan)
-modules/analitik/         Kas, Laporan, NPL, Audit, Tarif (Modul Analitik & Audit)
-public/                   manifest.json, service worker, ikon PWA
-.github/workflows/        deploy otomatis ke GitHub Pages
+
+## Pengujian
+
+**Unit test mock frontend (`tests/`)** — berjalan dengan `node:test` tanpa jaringan maupun proyek Supabase nyata:
+
+```bash
+node --test tests/anggota.mock.test.mjs tests/api.mock.test.mjs tests/auth.mock.test.mjs tests/pinjaman.mock.test.mjs tests/rekonsiliasi.mock.test.mjs tests/simpanan.mock.test.mjs tests/tarif.mock.test.mjs
 ```
- 
+
+**Uji backend (`supabase/tests/`)** — lihat panduan lengkap di [supabase/README.md](supabase/README.md):
+
+- Uji impor mutasi & AES (Deno, mock Auth/RPC): `deno test --node-modules-dir=none --allow-read --allow-env supabase/tests/import_test.js`
+- Uji alur SQL (`supabase/tests/workflow.sql`): jalankan **hanya** di database uji kosong setelah migrasi (transaksi di-rollback).
+
+## Struktur proyek
+
+```
+.agents/kanban/           papan tugas integrasi frontend (not-started, in-progress, done) dan PROMPTS.md
+.github/workflows/        deploy otomatis ke GitHub Pages (deploy.yml)
+.env.example              templat variabel build Supabase browser
+AGENTS.md                 aturan pengembangan Next.js untuk agen
+app/                      rute Next.js (/, /staf, /daftar, /[role]/[tab]/page.jsx & RoleTabClient.jsx)
+components/               Shell (header, navigasi bawah) dan komponen UI (ui.jsx)
+lib/
+  supabase.js             klien tunggal Supabase browser & validasi env build
+  api.js                  lapisan baca RLS (pagination) & pemanggilan Edge Function `nomena`
+  auth.js                 helper Supabase Auth (daftar, lupa/perbarui sandi, URL redirect)
+  store.jsx               context sesi Auth, resolusi profil (`saya`), toast, pembersihan cache lama
+  nav.js                  daftar menu dan halaman awal per peran
+  anggota.js              validasi & pemetaan domain keanggotaan
+  tarif.js                validasi & konversi tarif PerSus
+  simpanan.js             perhitungan saldo & validasi setor/tarik simpanan
+  pinjaman.js             validasi simulasi, pengajuan KTA, persetujuan, dan pencairan
+  rekonsiliasi.js         validasi tagihan auto-debit, berkas mutasi bank, dan koreksi anomali
+modules/
+  auth/                   form login/daftar/lupa sandi (Forms.jsx) dan manajemen keanggotaan (Keanggotaan.jsx)
+  simpan-pinjam/          layar Anggota: Beranda, Ajukan, Simpanan, Riwayat, Profil (Anggota.jsx)
+  approval/               layar Analisis, Persetujuan, Validasi, dan Pencairan (Approval.jsx)
+  rekonsiliasi/           layar Mutasi dan Tagihan auto-debit (Rekon.jsx)
+  analitik/               layar Kas, Laporan, NPL, Audit, Tarif, Lainnya, ProfilStaf (Analitik.jsx)
+public/                   manifest.json, sw.js, ikon PWA, .nojekyll
+supabase/
+  README.md               kontrak Edge Function, RLS, rekonsiliasi, cron, dan operasi backend
+  config.jsonc            konfigurasi lokal Supabase CLI
+  functions/nomena/       Edge Function `nomena` (index.js)
+  migrations/             migrasi skema database, RBAC, RPC, dan akses
+  tests/                  uji SQL (workflow.sql) dan Deno (import_test.js)
+tests/                    unit test mock frontend (`*.mock.test.mjs`)
+```
+
 ## Deploy ke GitHub Pages
- 
-Setiap perubahan yang dikirim (push) ke branch `main` otomatis dibangun dan dipasang oleh GitHub Actions (`.github/workflows/deploy.yml`).
- 
-Pengaturan satu kali: di repository buka **Settings → Pages**, lalu pada **Source** pilih **GitHub Actions**.
- 
-Konfigurasi situs statis ada di `next.config.js` (`output: "export"`, `basePath: "/NOMENA"`). Kalau nama repository diganti, ubah `basePath` di `next.config.js`, `lib/base.js`, dan alamat di `public/manifest.json`.
- 
+
+Setiap push ke branch `main` otomatis dibangun dan dipasang oleh GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
+
+Pengaturan repository:
+
+1. Buka **Settings → Pages**, lalu pada **Source** pilih **GitHub Actions**.
+2. Buka **Settings → Secrets and variables → Actions → Variables**, lalu tambahkan `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+
+Konfigurasi situs statis ada di [`next.config.js`](next.config.js) (`output: "export"`, `basePath: "/NOMENA"`, `trailingSlash: true`). Jika nama repository diganti, perbarui `basePath` di `next.config.js`, alamat di `public/manifest.json`, dan path kembali Auth di `lib/auth.js` (`urlKembaliAuth`).
+
 ## Catatan pengembangan lanjutan
- 
-Prototipe ini belum sepenuhnya sesuai diagram arsitektur (DEP-01 dan CMP-01):
- 
-- Backend Laravel (PHP 8.2) dengan PostgreSQL 16 belum ada. Ganti isi aksi di `lib/store.jsx` dengan panggilan API HTTPS.
-- Login masih berupa pencocokan username dan password di peramban. Versi sebenarnya memakai JWT dan password ter-hash.
-- Pembatasan peran (RBAC) baru ada di sisi tampilan dan harus diulang di backend.
-- Cron auto-debit (tanggal 25 dan akhir bulan) dan enkripsi data AES-256 baru berupa rancangan di diagram.
-- Ikon PWA masih placeholder dan perlu diganti dengan logo koperasi.
- 
+
+- Selesaikan migrasi layar **Kas, NPL, Laporan** (FE-14), **Jejak Audit & Klaster Risiko** (FE-15), serta pembersihan placeholder/demo dan QA menyeluruh (FE-16) — termasuk memastikan `public/sw.js` tidak menyimpan respons sensitif/finansial.
+- Pastikan SMTP, Site URL, dan Redirect URLs Supabase Auth cloud sudah dikonfigurasi sebelum produksi.
+- Beberapa parameter keamanan lanjutan (mis. Argon2id, JWT sangat pendek, TLS 1.3 eksklusif) masih perlu diverifikasi terhadap lingkungan cloud; detail selengkapnya ada di [supabase/README.md](supabase/README.md).
+- Ikon PWA (`public/icon-192.png`, `public/icon-512.png`) masih placeholder dan perlu diganti dengan logo resmi koperasi.
