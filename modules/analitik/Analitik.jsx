@@ -97,6 +97,14 @@ export function Tarif(){
 export function Lainnya(){
  return <><H>Klaster anggota</H><Card>{[["Rendah",71],["Sedang",39],["Tinggi",6]].map(([a,b])=><Row key={a}><span>{a}</span><b>{b}</b></Row>)}</Card></>}
 const ROLE_LABEL={pengelola:"Pengelola",pengurus:"Pengurus",pengawas:"Pengawas"};
-export function ProfilStaf(){const {s,logout}=useStore(),r=useRouter(),role=s.session?.role;
- return <><H>Profil saya</H><Card>{[["Username",s.session?.user],["Peran",ROLE_LABEL[role]||role],["Unit kerja","PLN Semarang"],["Status","Aktif"]].map(([a,b])=><Row key={a}><Muted>{a}</Muted><b>{b}</b></Row>)}</Card>
+export function ProfilStaf(){
+ const {s,logout}=useStore(),r=useRouter(),role=s.session?.role;
+ const {data:saya}=useBaca(()=>api.panggil("saya"),[]);
+ return <><H>Profil saya</H><Card>{[
+  ["Nama",saya?.nama_lengkap||s.session?.user||"—"],
+  ["NIP / NIK",saya?.nip_nik||"—"],
+  ["Peran",ROLE_LABEL[role]||role||"—"],
+  ["Unit kerja",saya?.unit_kerja||"—"],
+  ["Status",saya?.aktif===false?"Nonaktif":"Aktif"],
+ ].map(([a,b])=><Row key={a}><Muted>{a}</Muted><b>{b}</b></Row>)}</Card>
   <Btn v="bad" onClick={()=>{logout();r.push("/staf")}}>Keluar</Btn></>}

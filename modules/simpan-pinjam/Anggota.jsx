@@ -9,18 +9,29 @@ import {JENIS_SIMPANAN,LABEL_JENIS_SIMPANAN,ATURAN_PELEPASAN_SIMPANAN,hitungSald
 import {Card,Row,Muted,Tag,Btn,H,Hero,Seg,Field,rp} from "@/components/ui";
 const useMe=()=>{const st=useStore();const u=st.s.session?.user;return {...st,u,me:st.s.anggota.find(x=>x.u===u)||{}}};
 
-export function Beranda(){const {s,u,me,markRead}=useMe(),ls=s.loans.filter(l=>l.u===u),ns=s.notif.filter(n=>n.u===u),unread=ns.filter(n=>!n.read).length;
- return <><Hero small="Total simpanan" big="Rp 6.425.000" note={"Anggota "+(me.st||"")+" · "+me.n}/>
-  {ls.length===0&&<Card><Muted>Belum ada pinjaman aktif.</Muted></Card>}
-  {ls.map(l=>{const sisa=l.jadwal.filter(j=>!j.paid),nx=sisa[0];
-   return <Card key={l.no}><Row><b>Pinjaman {l.no}</b><Tag t={nx?"ok":"warn"}>{nx?"Aktif":"Lunas"}</Tag></Row>
-    <Row><Muted>Sisa pokok</Muted><b>{rp(l.pk*sisa.length)}</b></Row>
-    {nx&&<Row><Muted>Angsuran berikutnya ({nx.due})</Muted><b>{rp(l.tot)}</b></Row>}</Card>})}
+export function Beranda(){
+ const {status:stSaya,data:saya}=useBaca(()=>api.panggil("saya"),[]);
+ const {status:stSimp,data:simpData}=useBaca(()=>muatSemuaSimpanan(api),[]);
+ const {status:stPinj,data:pinjData}=useBaca(()=>muatPinjaman(api),[]);
+ const {status:stNotif,data:notifData}=useBaca(()=>api.baca("notifikasi",["id_notifikasi","pesan","created_at"],{dari:0,sampai:19,urut:"id_notifikasi",naik:false}),[]);
+ const saldo=hitungSaldoPerJenis(Array.isArray(simpData)?simpData:[]);
+ const totalSimpanan=Object.values(saldo).reduce((a,b)=>a+(Number(b)||0),0);
+ const ls=Array.isArray(pinjData)?pinjData:[];
+ const ns=Array.isArray(notifData)?notifData:[];
+ return <><Hero small="Total simpanan" big={stSimp==="memuat"?"Memuat...":rp(totalSimpanan)} note={stSaya==="memuat"?"Memuat profil...":`${saya?.nama_lengkap||"Anggota"} · ${saya?.aktif?"Aktif":"Nonaktif"}`}/>
+  {stPinj==="memuat"&&<Card><Muted>Memuat pinjaman...</Muted></Card>}
+  {stPinj!=="memuat"&&ls.length===0&&<Card><Muted>Belum ada pinjaman aktif.</Muted></Card>}
+  {ls.map(l=><Card key={l.id_pinjaman}>
+   <Row><b>{l.id_pinjaman}</b><Tag t={l.status_pinjaman==="DITOLAK"||l.status_pinjaman==="MENUNGGAK"?"bad":l.status_pinjaman==="LUNAS"||l.status_pinjaman==="AKTIF"?"ok":"warn"}>{LABEL_STATUS_PINJAMAN[l.status_pinjaman]||l.status_pinjaman}</Tag></Row>
+   <Row><Muted>Plafon / Tenor</Muted><b>{rp(Number(l.plafon)||0)} · {l.tenor_bulan} bln</b></Row>
+   <Row><Muted>Dana bersih</Muted><b>{rp(Number(l.dana_bersih)||0)}</b></Row>
+  </Card>)}
   <Link href="/anggota/ajukan" className="mt-2 block w-full rounded-lg border border-brand bg-brand py-2.5 text-center text-sm font-semibold text-white">Ajukan pinjaman</Link>
-  <H>Pemberitahuan {unread>0&&<Tag t="bad">{unread} baru</Tag>}</H>
-  {ns.length===0&&<Card><Muted>Belum ada pemberitahuan.</Muted></Card>}
-  {ns.slice(0,8).map(n=><Card key={n.id} className={n.read?"":"border-brand"}><div className={n.read?"":"font-semibold"}>{n.text}</div><Muted>{n.t}</Muted></Card>)}
-  {unread>0&&<Btn v="line" onClick={()=>markRead(u)}>Tandai semua dibaca</Btn>}</>}
+  <H>Pemberitahuan</H>
+  {stNotif==="memuat"&&<Card><Muted>Memuat pemberitahuan...</Muted></Card>}
+  {stNotif!=="memuat"&&ns.length===0&&<Card><Muted>Belum ada pemberitahuan.</Muted></Card>}
+  {ns.map(n=><Card key={n.id_notifikasi}><div>{n.pesan}</div><Muted>{n.created_at?new Date(n.created_at).toLocaleString("id-ID"):""}</Muted></Card>)}
+ </>}
 
 export function Ajukan(){
  const {toast}=useStore();
@@ -149,17 +160,64 @@ export function Simpanan(){
   </Card>)}
  </>}
 
-export function Riwayat(){const {s,u,bayar}=useMe(),[f,setF]=useState(0),ls=s.loans.filter(l=>l.u===u);
- return <><H>Riwayat angsuran</H><Seg items={["Semua","Lunas","Belum"]} value={f} onChange={setF}/>
-  {ls.length===0&&<Card><Muted>Belum ada angsuran. Jadwal muncul setelah pinjaman dicairkan.</Muted></Card>}
-  {ls.map(l=>{const nx=l.jadwal.find(j=>!j.paid);
-   return <Card key={l.no}><Row><b>{l.no}</b><Muted>{rp(l.tot)} / bulan</Muted></Row>
-    {l.jadwal.filter(j=>f===0||(f===1?j.paid:!j.paid)).map(j=><Row key={j.n}><div>Cicilan {j.n}<div><Muted>{j.due}</Muted></div></div><Tag t={j.paid?"ok":"warn"}>{j.paid?"Lunas":"Belum lunas"}</Tag></Row>)}
-    {nx&&<Btn v="line" onClick={()=>bayar(l.no)}>Bayar cicilan {nx.n} (simulasi)</Btn>}</Card>})}</>}
+export function Riwayat(){
+ const [f,setF]=useState(0);
+ const {status:stP,data:pData,error:errP,ulang:ulangP}=useBaca(()=>muatPinjaman(api),[]);
+ const {status:stA,data:aData}=useBaca(()=>api.baca("angsuran",["id_angsuran","id_pinjaman","cicilan_ke","jatuh_tempo","pokok","jasa","lunas","tgl_bayar"],{dari:0,sampai:99,urut:"id_angsuran",naik:true}),[]);
+ const ls=Array.isArray(pData)?pData:[];
+ const angs=Array.isArray(aData)?aData:[];
+ return <><H>Riwayat pinjaman & angsuran</H><Seg items={["Semua","Lunas","Belum"]} value={f} onChange={setF}/>
+  {stP==="memuat"&&<Card><Muted>Memuat riwayat...</Muted></Card>}
+  {stP==="gagal"&&<Card><div className="text-xs text-red-700">{errP?.message||"Gagal memuat riwayat."}</div><Btn v="line" onClick={ulangP}>Muat ulang</Btn></Card>}
+  {stP!=="memuat"&&stP!=="gagal"&&ls.length===0&&<Card><Muted>Belum ada pinjaman maupun angsuran tercatat.</Muted></Card>}
+  {ls.map(l=>{
+   const jadwal=angs.filter(j=>j.id_pinjaman===l.id_pinjaman&&(f===0||(f===1?j.lunas:!j.lunas)));
+   return <Card key={l.id_pinjaman}>
+    <Row><b>{l.id_pinjaman}</b><Tag t={l.status_pinjaman==="DITOLAK"||l.status_pinjaman==="MENUNGGAK"?"bad":l.status_pinjaman==="LUNAS"||l.status_pinjaman==="AKTIF"?"ok":"warn"}>{LABEL_STATUS_PINJAMAN[l.status_pinjaman]||l.status_pinjaman}</Tag></Row>
+    <Row><Muted>Plafon / SWKP / Dana bersih</Muted><span className="text-xs">{rp(Number(l.plafon)||0)} / {rp(Number(l.swkp_nominal)||0)} / {rp(Number(l.dana_bersih)||0)}</span></Row>
+    {l.catatan_penolakan&&<div className="my-1 rounded-lg bg-red-50 p-2 text-xs text-red-700">{l.catatan_penolakan}</div>}
+    {stA!=="memuat"&&jadwal.length===0&&<Muted>Belum ada jadwal angsuran yang cocok.</Muted>}
+    {jadwal.map(j=><Row key={j.id_angsuran}>
+     <div>Cicilan {j.cicilan_ke}<div><Muted>{j.jatuh_tempo||"—"} · {rp((Number(j.pokok)||0)+(Number(j.jasa)||0))}{j.tgl_bayar?` · Dibayar ${j.tgl_bayar}`:""}</Muted></div></div>
+     <Tag t={j.lunas?"ok":"warn"}>{j.lunas?"Lunas":"Belum lunas"}</Tag>
+    </Row>)}
+   </Card>;
+  })}
+ </>}
 
-export function Profil(){const {s,me,setJt,logout,toast}=useMe(),r=useRouter(),[d,setD]=useState(s.jt);
- return <><H>Profil saya</H><Card>{[["Nama",me.n],["Kategori",me.k],["Unit kerja",me.unit],["Rekening","****8821"],["Tanggal jatuh tempo",s.jt]].map(([a,b])=><Row key={a}><Muted>{a}</Muted><b>{b}</b></Row>)}</Card>
-  <Btn onClick={()=>toast("Ubah rekening diajukan")}>Ubah rekening</Btn>
-  <H>Ubah jatuh tempo</H><Card><input type="number" min="1" max="28" value={d} onChange={e=>setD(+e.target.value)} className="w-full rounded-lg border p-2.5"/><Muted>Dipakai untuk jadwal angsuran pinjaman berikutnya (1–28).</Muted>
-  <Btn onClick={()=>{if(!Number.isInteger(d)||d<1||d>28)return toast("Tanggal harus bilangan bulat 1–28");setJt(d);toast("Tanggal disimpan")}}>Simpan tanggal</Btn></Card>
+export function Profil(){
+ const {logout,toast}=useStore(),r=useRouter();
+ const {status,data:saya,ulang}=useBaca(()=>api.panggil("saya"),[]);
+ const [d,setD]=useState(25);
+ const [sedang,setSedang]=useState(false);
+ const simpanTanggal=async()=>{
+  const tgl=Number(d);
+  if(!Number.isInteger(tgl)||tgl<1||tgl>28)return toast("Tanggal harus bilangan bulat 1–28");
+  if(sedang)return;
+  setSedang(true);
+  try{
+   await api.panggil("tanggal",{tanggal:tgl});
+   toast("Tanggal jatuh tempo disimpan.");
+   ulang();
+  }catch(err){
+   toast(err?.message||"Gagal mengubah tanggal (mungkin ada tiket berjalan).");
+  }finally{
+   setSedang(false);
+  }
+ };
+ return <><H>Profil saya</H>
+  {status==="memuat"&&<Card><Muted>Memuat profil...</Muted></Card>}
+  <Card>{[
+   ["Nama",saya?.nama_lengkap||"—"],
+   ["NIP / NIK",saya?.nip_nik||"—"],
+   ["Kategori",saya?.kategori_anggota||"—"],
+   ["Unit kerja",saya?.unit_kerja||"—"],
+   ["Status",saya?.aktif?"Aktif":"Nonaktif"],
+   ["Tanggal jatuh tempo",saya?.tanggal_jatuh_tempo??25],
+  ].map(([a,b])=><Row key={a}><Muted>{a}</Muted><b>{b}</b></Row>)}</Card>
+  <H>Ubah jatuh tempo</H><Card>
+   <input type="number" min="1" max="28" value={d} onChange={e=>setD(e.target.value)} disabled={sedang} className="w-full rounded-lg border p-2.5"/>
+   <Muted>Hanya dapat diubah saat tidak ada tiket pinjaman berjalan (1–28).</Muted>
+   <Btn disabled={sedang} onClick={simpanTanggal}>{sedang?"Menyimpan...":"Simpan tanggal"}</Btn>
+  </Card>
   <Btn v="bad" onClick={()=>{logout();r.push("/")}}>Keluar</Btn></>}
