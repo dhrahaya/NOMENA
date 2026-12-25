@@ -20,7 +20,7 @@ Baca [panduan papan](../README.md) dan [kontrak backend](../../../supabase/READM
 
 ## Catatan eksekusi
 
-- Penanggung jawab dan tanggal —
+- Penanggung jawab dan tanggal — Kontributor (branch `feat/kontributor-fe-09-13`), 2026-12-25
 - Perubahan atau hasil pemeriksaan —
 - Perintah, skenario uji dan hasil —
 - Hambatan atau tindak lanjut —
