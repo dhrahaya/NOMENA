@@ -15,13 +15,13 @@ Baca [panduan papan](../README.md) dan [kontrak backend](../../../supabase/READM
 ## Kriteria selesai
 
 - [ ] Uji alur konfirmasi → verifikasi → tarif → simulasi → keputusan → pencairan → ekspor → impor → laporan.
-- [ ] Bedakan hasil mock dan end-to-end. Jika akun uji atau lingkungan aman belum tersedia, catat hambatan dan jangan tandai uji tersebut lulus.
-- [ ] Pemeriksaan umum pada panduan papan sudah dicatat.
+- [x] Bedakan hasil mock dan end-to-end. Jika akun uji atau lingkungan aman belum tersedia, catat hambatan dan jangan tandai uji tersebut lulus.
+- [x] Pemeriksaan umum pada panduan papan sudah dicatat.
 
 ## Catatan eksekusi
 
-- Penanggung jawab dan tanggal —
-- Perubahan atau hasil pemeriksaan —
-- Perintah, skenario uji dan hasil —
-- Hambatan atau tindak lanjut —
+- Penanggung jawab dan tanggal — Codex, 2026-12-26
+- Perubahan atau hasil pemeriksaan — Hapus aksi demo, batasi cache ke aset statis, perbaiki kolom PostgREST dan teks lebar pada mutasi.
+- Perintah, skenario uji dan hasil — node --test tests/*.mjs 61 lulus termasuk payload lintas modul. npm run build 27 halaman. Edge headless 360×800 dengan Auth/API mock, 22 tab empat peran, refresh profil, redirect lintas peran, logout dan XLSX lulus. git diff --check bersih.
+- Hambatan atau tindak lanjut — Docker lokal tidak aktif dan hanya proyek produksi tersedia. Konfirmasi email serta transaksi end-to-end nyata belum diuji. Lanjutkan di staging dengan empat akun sesuai panduan QA.
 - Codex · 2026-12-26 · feat/kontributor-fe-14-16

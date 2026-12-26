@@ -1,6 +1,24 @@
-const C="nomena-v1";
-self.addEventListener("install",e=>self.skipWaiting());
-self.addEventListener("activate",e=>e.waitUntil(clients.claim()));
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;
- const u=new URL(e.request.url);if(u.origin!==self.location.origin)return;
- e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(C).then(x=>x.put(e.request,c)).catch(()=>{})}return r}).catch(()=>caches.match(e.request)))});
+const CACHE = "nomena-assets-v2";
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", event => event.waitUntil(
+  caches.delete("nomena-v1").then(() => self.clients.claim())
+));
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin ||
+      !url.pathname.startsWith("/NOMENA/_next/static/") || url.search ||
+      !["font","script","style"].includes(request.destination) ||
+      request.headers.has("authorization")) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const res = await fetch(request);
+    if (res.ok && !res.redirected && !res.headers.has("content-disposition") &&
+        !/private|no-store/i.test(res.headers.get("cache-control") || "")) {
+      await cache.put(request,res.clone()).catch(()=>{});
+    }
+    return res;
+  })());
+});
