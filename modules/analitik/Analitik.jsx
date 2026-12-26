@@ -1,21 +1,53 @@
 "use client";
-import {useState} from "react";
+import {useState,useEffect} from "react";
 import {useRouter} from "next/navigation";
 import {useStore} from "@/lib/store";
-import {api,useBaca} from "@/lib/api";
+import {api,useBaca,simpanUnduhan} from "@/lib/api";
 import {TENOR_STANDAR,DEFAULT_JASA_PERSEN,formatPersen,validasiTarif,muatAturanTarif} from "@/lib/tarif";
-import {Card,Row,Muted,Tag,Btn,H,Hero,Bars,Seg,Field} from "@/components/ui";
-export function Kas(){return <><Hero small="Saldo kas tersedia" big="Rp 248.500.000" note="Kas harian"/>
- <div className="grid grid-cols-2 gap-2">{[["Kas masuk","Rp 91,2 jt"],["Kas keluar","Rp 24,0 jt"],["DAWP terlambat","Rp 10,4 jt"],["Menunggak","3 anggota"]].map(([a,b])=><Card key={a}><Muted>{a}</Muted><div><b>{b}</b></div></Card>)}</div>
- <Card><Muted>Arus kas 6 bulan</Muted><Bars/></Card></>}
-export function Laporan(){const {toast}=useStore(),[t,setT]=useState(0);
- return <><H>Laporan</H><Seg items={["Tw 1","Tw 2","Tw 3","Tw 4"]} value={t} onChange={setT}/>
-  <Card><Row><span>Pendapatan jasa</span><b>Rp 452 jt</b></Row><Row><span>Total simpanan</span><b>Rp 750 jt</b></Row><Row><span>NPL</span><b>2,3%</b></Row><Bars/></Card>
-  <Btn onClick={()=>toast("PDF dibuat")}>Ekspor PDF</Btn><Btn v="line" onClick={()=>toast("Excel dibuat")}>Ekspor Excel</Btn></>}
-export function Npl(){const {toast}=useStore();
- return <><H>Tunggakan NPL</H><div className="grid grid-cols-2 gap-2"><Card><Muted>Lancar</Muted><div><b>108</b></div></Card><Card><Muted>Perhatian</Muted><div><b>4</b></div></Card></div>
-  {[["KTA-0007","Menunggak","bad"],["KTA-0010","Perhatian","warn"],["KTA-0021","Perhatian","warn"]].map(([a,b,t])=><Card key={a}><Row><span>{a}</span><Tag t={t}>{b}</Tag></Row></Card>)}
-  <Btn v="line" onClick={()=>toast("Daftar diunduh")}>Unduh daftar</Btn></>}
+import {Card,Row,Muted,Tag,Btn,H,Hero,rp,Bars,Seg,Field} from "@/components/ui";
+import {periodeValid,triwulan,ringkas,ekspor} from "@/lib/analitik";
+
+export function Kas(){return <Dashboard/>}
+export function Laporan(){return <Dashboard/>}
+export function Npl(){return <Dashboard hanyaNpl/>}
+
+function Dashboard({hanyaNpl=false}){
+ const {s,toast}=useStore();
+ const [periode,setPeriode]=useState(triwulan);
+ const [filter,setFilter]=useState(periode);
+ const [sibuk,setSibuk]=useState(false);
+ const {data,error,ulang}=useBaca(async()=>ringkas(await api.panggil("dashboard",periode)),[periode,s.session?.user]);
+ useEffect(()=>{
+   window.addEventListener("focus",ulang);
+   return ()=>window.removeEventListener("focus",ulang);
+ },[ulang]);
+ async function unduh(format){
+   setSibuk(true);
+   try{await ekspor(api,simpanUnduhan,periode,format)}
+   catch(e){toast(e.message)}
+   finally{setSibuk(false)}
+ }
+ return <>
+ {!hanyaNpl && <Card>
+ {["mulai","akhir"].map(k=><label key={k} className="block capitalize">{k}
+ <input type="date" className="ml-2 p-2" value={filter[k]} onChange={e=>setFilter({...filter,[k]:e.target.value})}/></label>)}
+ <Btn disabled={sibuk} onClick={()=>periodeValid(filter.mulai,filter.akhir)?setPeriode({...filter}):toast("Periksa tanggal, maksimal 366 hari")}>Terapkan periode</Btn>
+ </Card>}
+ {error?<Card>{error.message}<Btn onClick={ulang}>Coba lagi</Btn></Card>:!data?<Muted>Memuat laporan…</Muted>:<>
+ {!hanyaNpl && <>
+ <Hero small="Saldo kas" big={rp(data.saldo)} note={periode.mulai+" — "+periode.akhir}/>
+ <Card><Row>Kas masuk <b>{rp(data.masuk)}</b></Row><Row>Kas keluar <b>{rp(data.keluar)}</b></Row>
+ <Bars arus={data.arus}/></Card>
+ <H>Simpanan</H><Card>{Object.entries(data.simpanan).map(([k,v])=><Row key={k}>{k}<b>{rp(v)}</b></Row>)}
+ {!Object.keys(data.simpanan).length&&<Muted>Belum ada simpanan.</Muted>}</Card></>}
+ <H>NPL · posisi saat ini</H>
+ {!data.npl.length&&<Card>Tidak ada tunggakan NPL.</Card>}
+ {data.npl.map(x=><Card key={x.id_pinjaman}><div className="break-all">Pinjaman {x.id_pinjaman}</div>
+ <Row>{x.bulan_menunggak} bulan <b>{rp(x.sisa)}</b></Row></Card>)}
+ {!hanyaNpl&&["pdf","xlsx","csv"].map(f=><Btn key={f} disabled={sibuk} onClick={()=>unduh(f)}>Ekspor {f.toUpperCase()}</Btn>)}
+ </>}
+ </>
+}
 export function Audit(){const {s}=useStore();
  return <><H>Jejak audit</H>{s.audit.length===0&&<Card><Muted>Belum ada aktivitas.</Muted></Card>}
   {s.audit.map((x,i)=><Card key={`${s.audit.length-i}-${x.a}`}><Row><div>{x.a}<div><Muted>{x.by} · {x.t}</Muted></div></div><Tag t="ok">Valid</Tag></Row></Card>)}</>}

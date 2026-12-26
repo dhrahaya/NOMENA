@@ -13,14 +13,14 @@ Baca [panduan papan](../README.md) dan [kontrak backend](../../../supabase/READM
 
 ## Kriteria selesai
 
-- [ ] Uji arus kosong/null, kas negatif, filter tidak valid dan unduhan triwulan.
-- [ ] Pengawas hanya membaca laporan. Jangan tampilkan metrik yang tidak dapat dihitung dari data sumber.
-- [ ] Pemeriksaan umum pada panduan papan sudah dicatat.
+- [x] Uji arus kosong/null, kas negatif, filter tidak valid dan unduhan triwulan.
+- [x] Pengawas hanya membaca laporan. Jangan tampilkan metrik yang tidak dapat dihitung dari data sumber.
+- [x] Pemeriksaan umum pada panduan papan sudah dicatat.
 
 ## Catatan eksekusi
 
-- Penanggung jawab dan tanggal —
-- Perubahan atau hasil pemeriksaan —
-- Perintah, skenario uji dan hasil —
-- Hambatan atau tindak lanjut —
+- Penanggung jawab dan tanggal — Codex, 2026-12-26
+- Perubahan atau hasil pemeriksaan — Langkah di atas diimplementasikan.
+- Perintah, skenario uji dan hasil — node --test tests/analitik.mock.test.mjs (2 lulus), npm run build, git diff --cached --check dan Edge 360x800 Pengawas dengan mock. Unduhan XLSX byte identik.
+- Hambatan atau tindak lanjut — Validasi produksi di luar cakupan.
 - Codex · 2026-12-26 · feat/kontributor-fe-14-16
