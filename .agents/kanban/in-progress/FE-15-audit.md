@@ -23,3 +23,4 @@ Baca [panduan papan](../README.md) dan [kontrak backend](../../../supabase/READM
 - Perubahan atau hasil pemeriksaan —
 - Perintah, skenario uji dan hasil —
 - Hambatan atau tindak lanjut —
+- Codex · 2026-12-26 · feat/kontributor-fe-14-16
