@@ -9,5 +9,12 @@ export const Btn=({v="solid",className="",...p})=>{const c={solid:"bg-brand text
 export const H=({children})=><h3 className="mb-1.5 mt-3.5 text-[13px] font-semibold">{children}</h3>;
 export const Field=({label,...p})=><label className="block text-[10px] text-slate-500">{label}<input {...p} className="mb-2 mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-[13px] text-slate-800"/></label>;
 export const Seg=({items,value,onChange})=><div className="mb-2 flex gap-1.5">{items.map((x,i)=><button key={x} onClick={()=>onChange(i)} className={`flex-1 rounded-lg border p-2 text-xs ${value===i?"bg-slate-900 text-white":"bg-white"}`}>{x}</button>)}</div>;
-export const Bars=()=><div className="flex h-16 items-end gap-1.5">{[40,52,45,60,58,70].map((h,i)=><i key={i} style={{height:h+"%"}} className={`flex-1 rounded-t ${i===5?"bg-accent":"bg-brand"}`}/>)}</div>;
+export function Bars({arus}){
+ if(!arus.length)return <Muted>Belum ada arus kas.</Muted>;
+ const max=Math.max(1,...arus.flatMap(x=>[x.masuk,x.keluar]));
+ return <details><summary>Arus harian · masuk / keluar</summary>
+ {arus.map(x=><div key={x.t} className="mt-2 text-xs">{x.t} · {rp(x.masuk)} / {rp(x.keluar)}
+ <div className="h-2 bg-brand" style={{width:100*x.masuk/max+"%"}}/>
+ <div className="h-2 bg-accent" style={{width:100*x.keluar/max+"%"}}/></div>)}</details>
+}
 export const Hero=({small,big,note})=><div className="mb-2.5 rounded-xl bg-brand p-3.5 text-white"><small className="text-[11px] opacity-80">{small}</small><h2 className="my-0.5 text-[22px] font-bold">{big}</h2>{note&&<small className="text-[11px] opacity-80">{note}</small>}</div>;

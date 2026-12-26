@@ -147,3 +147,10 @@ Konfigurasi situs statis ada di [`next.config.js`](next.config.js) (`output: "ex
 - Pastikan SMTP, Site URL, dan Redirect URLs Supabase Auth cloud sudah dikonfigurasi sebelum produksi.
 - Beberapa parameter keamanan lanjutan (mis. Argon2id, JWT sangat pendek, TLS 1.3 eksklusif) masih perlu diverifikasi terhadap lingkungan cloud; detail selengkapnya ada di [supabase/README.md](supabase/README.md).
 - Ikon PWA (`public/icon-192.png`, `public/icon-512.png`) masih placeholder dan perlu diganti dengan logo resmi koperasi.
+
+## Verifikasi FE-16 sebelum rilis
+
+- Gunakan Node 22, npm ci, node --test tests/*.mjs dan npm run build. GitHub Pages memerlukan Actions Variables NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY saat build. Jangan gunakan service role. Publikasikan out dengan base path /NOMENA/.
+- Atur Site URL dan daftar redirect Auth untuk konfirmasi serta pemulihan ke https://dhrahaya.github.io/NOMENA/ dan izinkan http://localhost:3000/NOMENA/ untuk pengembangan. Sesuaikan origin untuk fork atau staging.
+- Uji transaksi hanya di Supabase lokal atau staging terisolasi. Gunakan tiga petugas dan satu calon anggota sintetis, konfirmasi email, tautkan melalui Pengelola, lalu buat PerSus lewat Pengurus. Simulasikan dan ajukan tiket, lakukan analisis dan tiga persetujuan, catat pencairan, ekspor tagihan, impor mutasi uji sesuai periode, lalu cocokkan laporan, notifikasi dan audit. Ulangi akses lintas peran, logout dan refresh. Simpan bukti tanpa identitas atau token di kartu FE-16.
+- Tes mock memeriksa kontrak payload. Hasil mock tidak membuktikan pengiriman email, otorisasi database maupun mutasi saldo aktual.

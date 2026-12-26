@@ -2,18 +2,17 @@
 import {useState,useEffect,useRef} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import {useStore,STAGES} from "@/lib/store";
+import {useStore} from "@/lib/store";
 import {api,useBaca} from "@/lib/api";
 import {TENOR_SIMULASI,METODE_PENCAIRAN,LABEL_STATUS_PINJAMAN,buatRequestId,validasiSimulasi,validasiAjukan,muatPinjaman} from "@/lib/pinjaman";
 import {JENIS_SIMPANAN,LABEL_JENIS_SIMPANAN,ATURAN_PELEPASAN_SIMPANAN,hitungSaldoPerJenis,muatSemuaSimpanan} from "@/lib/simpanan";
 import {Card,Row,Muted,Tag,Btn,H,Hero,Seg,Field,rp} from "@/components/ui";
-const useMe=()=>{const st=useStore();const u=st.s.session?.user;return {...st,u,me:st.s.anggota.find(x=>x.u===u)||{}}};
 
 export function Beranda(){
  const {status:stSaya,data:saya}=useBaca(()=>api.panggil("saya"),[]);
  const {status:stSimp,data:simpData}=useBaca(()=>muatSemuaSimpanan(api),[]);
  const {status:stPinj,data:pinjData}=useBaca(()=>muatPinjaman(api),[]);
- const {status:stNotif,data:notifData}=useBaca(()=>api.baca("notifikasi",["id_notifikasi","pesan","created_at"],{dari:0,sampai:19,urut:"id_notifikasi",naik:false}),[]);
+ const {status:stNotif,data:notifData}=useBaca(()=>api.baca("notifikasi",["id_notifikasi:id","pesan","created_at:waktu"],{dari:0,sampai:19,urut:"id",naik:false}),[]);
  const saldo=hitungSaldoPerJenis(Array.isArray(simpData)?simpData:[]);
  const totalSimpanan=Object.values(saldo).reduce((a,b)=>a+(Number(b)||0),0);
  const ls=Array.isArray(pinjData)?pinjData:[];
@@ -30,12 +29,12 @@ export function Beranda(){
   <H>Pemberitahuan</H>
   {stNotif==="memuat"&&<Card><Muted>Memuat pemberitahuan...</Muted></Card>}
   {stNotif!=="memuat"&&ns.length===0&&<Card><Muted>Belum ada pemberitahuan.</Muted></Card>}
-  {ns.map(n=><Card key={n.id_notifikasi}><div>{n.pesan}</div><Muted>{n.created_at?new Date(n.created_at).toLocaleString("id-ID"):""}</Muted></Card>)}
+  {ns.map(n=><Card key={n.id_notifikasi}><div>{typeof n.pesan==="string"?n.pesan:n.pesan?.status?"Pinjaman "+n.pesan.pinjaman+" · "+n.pesan.status:"Mutasi "+n.pesan?.periode+" · "+rp(Number(n.pesan?.wajib)+Number(n.pesan?.angsuran))}</div><Muted>{n.created_at?new Date(n.created_at).toLocaleString("id-ID"):""}</Muted></Card>)}
  </>}
 
 export function Ajukan(){
  const {toast}=useStore();
- const [plafon,setPlafon]=useState("12000000");
+ const [plafon,setPlafon]=useState("");
  const [tenor,setTenor]=useState(12);
  const [metode,setMetode]=useState("TRANSFER");
  const [tujuan,setTujuan]=useState("");
@@ -48,9 +47,10 @@ export function Ajukan(){
  const mine=Array.isArray(listData)?listData:[];
 
  useEffect(()=>{
+  const seq=++seqRef.current;
+  if(!plafon){setSim({status:"idle",data:null,error:null});return}
   const cek=validasiSimulasi({plafon,tenor});
   if(!cek.ok){setSim({status:"gagal",data:null,error:cek.error});return}
-  const seq=++seqRef.current;
   setSim({status:"memuat",data:null,error:null});
   api.panggil("simulasi",cek.payload).then(
    data=>{if(seq===seqRef.current)setSim({status:"sukses",data,error:null})},
@@ -107,7 +107,7 @@ export function Ajukan(){
     {[
      ["Pokok per bulan",d.pokok_bulanan??d.pokok],
      ["Jasa per bulan",d.jasa_bulanan??d.jasa],
-     ["Total angsuran",d.total_angsuran??d.angsuran],
+     ["Total angsuran",Number(d.pokok)+Number(d.jasa)],
      ["Potongan SWKP",d.swkp_nominal??d.swkp],
      ["Dana cair bersih",d.dana_bersih??d.bersih],
     ].map(([a,b])=><Row key={a}><span>{a}</span><b>{rp(Number(b)||0)}</b></Row>)}
@@ -163,7 +163,7 @@ export function Simpanan(){
 export function Riwayat(){
  const [f,setF]=useState(0);
  const {status:stP,data:pData,error:errP,ulang:ulangP}=useBaca(()=>muatPinjaman(api),[]);
- const {status:stA,data:aData}=useBaca(()=>api.baca("angsuran",["id_angsuran","id_pinjaman","cicilan_ke","jatuh_tempo","pokok","jasa","lunas","tgl_bayar"],{dari:0,sampai:99,urut:"id_angsuran",naik:true}),[]);
+ const {status:stA,data:aData}=useBaca(()=>api.baca("angsuran",["id_angsuran","id_pinjaman","cicilan_ke:angsuran_ke","jatuh_tempo:tgl_jatuh_tempo","pokok","jasa","status_bayar","tgl_bayar"],{dari:0,sampai:99,urut:"id_angsuran",naik:true}),[]);
  const ls=Array.isArray(pData)?pData:[];
  const angs=Array.isArray(aData)?aData:[];
  return <><H>Riwayat pinjaman & angsuran</H><Seg items={["Semua","Lunas","Belum"]} value={f} onChange={setF}/>
@@ -171,7 +171,7 @@ export function Riwayat(){
   {stP==="gagal"&&<Card><div className="text-xs text-red-700">{errP?.message||"Gagal memuat riwayat."}</div><Btn v="line" onClick={ulangP}>Muat ulang</Btn></Card>}
   {stP!=="memuat"&&stP!=="gagal"&&ls.length===0&&<Card><Muted>Belum ada pinjaman maupun angsuran tercatat.</Muted></Card>}
   {ls.map(l=>{
-   const jadwal=angs.filter(j=>j.id_pinjaman===l.id_pinjaman&&(f===0||(f===1?j.lunas:!j.lunas)));
+   const jadwal=angs.filter(j=>j.id_pinjaman===l.id_pinjaman&&(f===0||(f===1?(j.status_bayar==="LUNAS"):!(j.status_bayar==="LUNAS"))));
    return <Card key={l.id_pinjaman}>
     <Row><b>{l.id_pinjaman}</b><Tag t={l.status_pinjaman==="DITOLAK"||l.status_pinjaman==="MENUNGGAK"?"bad":l.status_pinjaman==="LUNAS"||l.status_pinjaman==="AKTIF"?"ok":"warn"}>{LABEL_STATUS_PINJAMAN[l.status_pinjaman]||l.status_pinjaman}</Tag></Row>
     <Row><Muted>Plafon / SWKP / Dana bersih</Muted><span className="text-xs">{rp(Number(l.plafon)||0)} / {rp(Number(l.swkp_nominal)||0)} / {rp(Number(l.dana_bersih)||0)}</span></Row>
@@ -179,7 +179,7 @@ export function Riwayat(){
     {stA!=="memuat"&&jadwal.length===0&&<Muted>Belum ada jadwal angsuran yang cocok.</Muted>}
     {jadwal.map(j=><Row key={j.id_angsuran}>
      <div>Cicilan {j.cicilan_ke}<div><Muted>{j.jatuh_tempo||"—"} · {rp((Number(j.pokok)||0)+(Number(j.jasa)||0))}{j.tgl_bayar?` · Dibayar ${j.tgl_bayar}`:""}</Muted></div></div>
-     <Tag t={j.lunas?"ok":"warn"}>{j.lunas?"Lunas":"Belum lunas"}</Tag>
+     <Tag t={(j.status_bayar==="LUNAS")?"ok":"warn"}>{(j.status_bayar==="LUNAS")?"Lunas":"Belum lunas"}</Tag>
     </Row>)}
    </Card>;
   })}
@@ -190,6 +190,7 @@ export function Profil(){
  const {status,data:saya,ulang}=useBaca(()=>api.panggil("saya"),[]);
  const [d,setD]=useState(25);
  const [sedang,setSedang]=useState(false);
+ useEffect(()=>{if(saya)setD(saya.tgl_jatuh_tempo_pilih??25)},[saya]);
  const simpanTanggal=async()=>{
   const tgl=Number(d);
   if(!Number.isInteger(tgl)||tgl<1||tgl>28)return toast("Tanggal harus bilangan bulat 1–28");
@@ -213,7 +214,7 @@ export function Profil(){
    ["Kategori",saya?.kategori_anggota||"—"],
    ["Unit kerja",saya?.unit_kerja||"—"],
    ["Status",saya?.aktif?"Aktif":"Nonaktif"],
-   ["Tanggal jatuh tempo",saya?.tanggal_jatuh_tempo??25],
+   ["Tanggal jatuh tempo",saya?.tgl_jatuh_tempo_pilih??25],
   ].map(([a,b])=><Row key={a}><Muted>{a}</Muted><b>{b}</b></Row>)}</Card>
   <H>Ubah jatuh tempo</H><Card>
    <input type="number" min="1" max="28" value={d} onChange={e=>setD(e.target.value)} disabled={sedang} className="w-full rounded-lg border p-2.5"/>

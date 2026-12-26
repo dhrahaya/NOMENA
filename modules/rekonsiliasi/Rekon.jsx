@@ -64,7 +64,7 @@ export function Mutasi(){
   <form onSubmit={unggah}>
    <Card>
     <Muted>Format CSV UTF-8 (koma) atau XLSX satu sheet, maks. 2 MB dan 1.000 baris.</Muted>
-    <div className="my-1.5 rounded bg-slate-50 p-2 font-mono text-[10px] text-slate-700">{CONTOH_HEADER_MUTASI}</div>
+    <div className="my-1.5 rounded bg-slate-50 p-2 break-all font-mono text-[10px] text-slate-700">{CONTOH_HEADER_MUTASI}</div>
     <input type="file" accept=".csv,.xlsx" onChange={e=>setFile(e.target.files?.[0]||null)} disabled={sedang} className="mb-2 block w-full text-xs"/>
     {galat&&<div className="mb-2 rounded-lg bg-red-50 p-2 text-xs text-red-700">{galat}</div>}
     <Btn type="submit" disabled={sedang||!file}>{sedang?"Mengunggah...":"Unggah CSV/XLSX"}</Btn>
@@ -73,8 +73,8 @@ export function Mutasi(){
 
   <div className="mt-2 grid grid-cols-3 gap-2">
    <Card><Muted>COCOK</Muted><div><b>{hitung("COCOK")}</b></div></Card>
-   <Card><Muted>ANOMALI_SELISIH</Muted><div><b>{hitung("ANOMALI_SELISIH")}</b></div></Card>
-   <Card><Muted>BELUM_TERIDENTIFIKASI</Muted><div><b>{hitung("BELUM_TERIDENTIFIKASI")}</b></div></Card>
+   <Card><Muted>Selisih</Muted><div><b>{hitung("ANOMALI_SELISIH")}</b></div></Card>
+   <Card><Muted>Belum teridentifikasi</Muted><div><b>{hitung("BELUM_TERIDENTIFIKASI")}</b></div></Card>
   </div>
 
   {status==="memuat"&&<Card><Muted>Memuat mutasi bank...</Muted></Card>}
@@ -86,7 +86,7 @@ export function Mutasi(){
     <Tag t={m.status==="COCOK"?"ok":m.status==="ANOMALI_SELISIH"?"warn":"bad"}>{m.status}</Tag>
    </Row>
    {m.status!=="COCOK"&&<div className="mt-1">
-    <button type="button" onClick={()=>{setKoreksiId(m.id_mutasi);setFk({alasan:"",nip_nik:m.nip_nik||"",rekening:"",periode:m.periode||periodeBulanIni()})}} className="rounded-lg border border-brand px-3 py-1 text-[11px] text-brand">Koreksi anomali</button>
+    <button type="button" onClick={()=>{setKoreksiId(m.id_mutasi);setFk({alasan:"",nip_nik:"",rekening:"",periode:m.periode||periodeBulanIni()})}} className="rounded-lg border border-brand px-3 py-1 text-[11px] text-brand">Koreksi anomali</button>
    </div>}
    {koreksiId===m.id_mutasi&&<form onSubmit={e=>kirimKoreksi(e,m)} className="mt-2 border-t pt-2">
     <Muted>Nilai nominal dan tanggal asli dipertahankan. Hanya pencocokan ulang identitas/periode.</Muted>
