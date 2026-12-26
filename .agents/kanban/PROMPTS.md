@@ -1,5 +1,7 @@
 # Pembagian kerja frontend NOMENA melalui PR
 
+Untuk revisi Figma UI-01 hingga UI-10, gunakan [prompt khusus UI/UX](UI-PROMPTS.md). Panduan di bawah berlaku untuk kartu FE.
+
 Ganti XXX dan YYY dengan angka dua digit, misalnya 05 dan 08 untuk FE-05 sampai FE-08, termasuk kedua batas. Salin satu blok sesuai peran. Satu rentang menghasilkan satu PR. Prompt ini menggantikan batas satu kartu per sesi dan larangan push pada prompt lokal hanya untuk branch tugas dan PR yang ditugaskan.
 
 ## Sebelum membagi tugas

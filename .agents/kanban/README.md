@@ -51,6 +51,8 @@ Jalankan `npm run dev` untuk uji tab di `/NOMENA/`, lalu `npm run build` dan `gi
 
 ## Revisi UI/UX dari Figma
 
+Gunakan [pembagian sprint dan prompt Owner/Contributor](UI-PROMPTS.md) untuk UI-01 sampai UI-10.
+
 [Design System](https://www.figma.com/design/qRMQA8iK7NSdPvV2517euO/NOMENA---WEBSITE-DESIGN?node-id=3-5) · [Mobile Member App](https://www.figma.com/design/qRMQA8iK7NSdPvV2517euO/NOMENA---WEBSITE-DESIGN?node-id=9-2). Gunakan nama layer sebagai acuan, termasuk layar detail di dalam tab. UI-01 sampai UI-10 terpisah dari verifikasi transaksi FE-16. Terapkan aturan perpindahan kartu dengan prefix UI. Hindari perubahan API. Bandingkan dengan desain terbaru sebelum coding.
 
 | Kartu | Layer | Cakupan | Prasyarat |
