@@ -65,4 +65,3 @@ Jalankan `npm run dev` untuk uji tab di `/NOMENA/`, lalu `npm run build` dan `gi
 | UI-08 | Pengelola 08–09 | Klaster dan menu lainnya | UI-01 |
 | UI-09 | Pengurus 04–05, Pengawas 04–06 | PerSus, RAT, tunggakan dan audit | UI-01 |
 | UI-10 | Semua frame | Uji visual lintas peran | UI-02 hingga UI-09 |
-

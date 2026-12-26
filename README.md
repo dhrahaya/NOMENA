@@ -154,3 +154,33 @@ Konfigurasi situs statis ada di [`next.config.js`](next.config.js) (`output: "ex
 - Atur Site URL dan daftar redirect Auth untuk konfirmasi serta pemulihan ke https://dhrahaya.github.io/NOMENA/ dan izinkan http://localhost:3000/NOMENA/ untuk pengembangan. Sesuaikan origin untuk fork atau staging.
 - Uji transaksi hanya di Supabase lokal atau staging terisolasi. Gunakan tiga petugas dan satu calon anggota sintetis, konfirmasi email, tautkan melalui Pengelola, lalu buat PerSus lewat Pengurus. Simulasikan dan ajukan tiket, lakukan analisis dan tiga persetujuan, catat pencairan, ekspor tagihan, impor mutasi uji sesuai periode, lalu cocokkan laporan, notifikasi dan audit. Ulangi akses lintas peran, logout dan refresh. Simpan bukti tanpa identitas atau token di kartu FE-16.
 - Tes mock memeriksa kontrak payload. Hasil mock tidak membuktikan pengiriman email, otorisasi database maupun mutasi saldo aktual.
+
+### Menjalankan FE-16 di Docker lokal
+
+Gunakan stack NOMENA terisolasi tanpa data berharga. Uji membuat akun sintetis dan mengganti tarif aktif tenor 12 bulan pada database lokal. Data uji tetap ada untuk pemeriksaan. Jangan jalankan pada stack lokal milik tim yang sedang dipakai.
+
+Dari root repo dengan Docker Desktop, Node 22+, PowerShell dan Supabase CLI 3.8 jalankan
+
+```powershell
+supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,logflare,vector,supavisor
+./tests/fe16-local.ps1
+```
+
+Jika CLI tidak ada di PATH, gunakan parameter `-Cli` dengan lokasi executable. Skrip mengambil kunci lokal dari CLI tanpa mencetaknya, membaca Mailpit port 54324 dan menggunakan Auth, Edge serta PostgREST di port 54321. SQL melalui container supabase_db_NOMENA hanya untuk menyiapkan petugas, membaca tanggal WIB dan memajukan jadwal tiket sintetis satu bulan agar cicilan pertama dapat diuji hari ini. Pengujian integrasi ini terpisah dari uji navigasi browser.
+
+Jika mount Windows berhenti di langkah Edge Functions, mulai stack lokal dengan tambahan `,edge-runtime` pada daftar pengecualian. Gunakan cara berikut hanya untuk stack NOMENA lokal tersebut dengan Docker Desktop Linux. Jangan menjalankan dua runtime untuk alias yang sama. Salinan kode dalam container harus diperbarui bila fungsi berubah.
+
+```powershell
+$line = supabase status -o env | Select-String '^SERVICE_ROLE_KEY='
+$env:SUPABASE_SERVICE_ROLE_KEY = $line.ToString().Split('=',2)[1].Trim('"')
+try {
+  docker create --name nomena-fe16-copy --network supabase_network_NOMENA --network-alias supabase_edge_runtime_NOMENA -e SUPABASE_SERVICE_ROLE_KEY -e SUPABASE_URL=http://supabase_kong_NOMENA:8000 public.ecr.aws/supabase/edge-runtime:v1.83.0 start --port 8081 --main-service /app
+  if ($LASTEXITCODE) { throw "Periksa nama dan jaringan container" }
+  docker cp ./supabase/functions/nomena nomena-fe16-copy:/app
+  docker start nomena-fe16-copy
+} finally {
+  $env:SUPABASE_SERVICE_ROLE_KEY = $null
+}
+```
+
+Tunggu POST tanpa sesi ke http://127.0.0.1:54321/functions/v1/nomena menghasilkan 401 sebelum menjalankan tes. Setelah selesai, hentikan container tambahan dengan `docker stop nomena-fe16-copy` sebelum `supabase stop`.

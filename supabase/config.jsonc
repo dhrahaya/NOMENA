@@ -495,5 +495,5 @@
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
   },
-  "functions": { "nomena": { "verify_jwt": false } }
+  "functions": { "nomena": { "entrypoint": "./functions/nomena/index.js", "verify_jwt": false } }
 }
