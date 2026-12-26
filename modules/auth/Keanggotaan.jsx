@@ -322,7 +322,7 @@ export function Keanggotaan() {
               <b>{x.nama_lengkap}</b>
               <div>
                 <Muted>
-                  {x.nip_nik} · {x.unit_kerja || "—"} · {labelKategori(x.kategori_anggota)}
+                  {x.nip_nik} · {x.unit_kerja || "—"} · {labelKategori(x.kategori_anggota)} · Risiko {x.klaster_risiko ?? "belum dinilai"}
                 </Muted>
               </div>
             </div>

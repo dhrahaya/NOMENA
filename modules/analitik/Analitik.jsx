@@ -5,7 +5,7 @@ import {useStore} from "@/lib/store";
 import {api,useBaca,simpanUnduhan} from "@/lib/api";
 import {TENOR_STANDAR,DEFAULT_JASA_PERSEN,formatPersen,validasiTarif,muatAturanTarif} from "@/lib/tarif";
 import {Card,Row,Muted,Tag,Btn,H,Hero,rp,Bars,Seg,Field} from "@/components/ui";
-import {periodeValid,triwulan,ringkas,ekspor} from "@/lib/analitik";
+import {audit,klaster,distribusi,periodeValid,triwulan,ringkas,ekspor} from "@/lib/analitik";
 
 export function Kas(){return <Dashboard/>}
 export function Laporan(){return <Dashboard/>}
@@ -48,9 +48,18 @@ function Dashboard({hanyaNpl=false}){
  </>}
  </>
 }
-export function Audit(){const {s}=useStore();
- return <><H>Jejak audit</H>{s.audit.length===0&&<Card><Muted>Belum ada aktivitas.</Muted></Card>}
-  {s.audit.map((x,i)=><Card key={`${s.audit.length-i}-${x.a}`}><Row><div>{x.a}<div><Muted>{x.by} · {x.t}</Muted></div></div><Tag t="ok">Valid</Tag></Row></Card>)}</>}
+export function Audit(){
+ const {s}=useStore(),[page,setPage]=useState(0);
+ const {data,error,ulang}=useBaca(()=>audit(api,s.session.role,page),[page,s.session.user]);
+ return <><H>Jejak audit</H>
+ {error?<Btn onClick={ulang}>Gagal memuat. Coba lagi</Btn>:!data?<Muted>Memuat audit…</Muted>:<>
+ {!data.rows.length&&<Card>Belum ada aktivitas.</Card>}
+ {data.rows.map(x=><Card key={x.id_log}>#{x.id_log} · {x.tabel_terdampak}
+ <div><Muted>{new Date(x.waktu_kejadian).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})} WIB</Muted></div></Card>)}
+ <Row><Btn disabled={!page} onClick={()=>setPage(page-1)}>Sebelumnya</Btn>
+ <Btn disabled={!data.next} onClick={()=>setPage(page+1)}>Berikutnya</Btn></Row></>}
+ </>
+}
 export function Tarif(){
  const {s,toast}=useStore();
  const role=s.session?.role;
@@ -127,7 +136,21 @@ export function Tarif(){
    </Card>)}</>}
  </>}
 export function Lainnya(){
- return <><H>Klaster anggota</H><Card>{[["Rendah",71],["Sedang",39],["Tinggi",6]].map(([a,b])=><Row key={a}><span>{a}</span><b>{b}</b></Row>)}</Card></>}
+ const {s,toast}=useStore(),[busy,setBusy]=useState(false);
+ const {data,error,ulang}=useBaca(()=>distribusi(api),[s.session.user]);
+ async function hitung(){
+  setBusy(true);
+  try{
+   const n=await klaster(api,s.session.role);
+   toast(n?n+" peserta dianalisis":"Peserta memenuhi syarat belum cukup");
+   ulang();
+  }catch(e){toast(e.message)}finally{setBusy(false)}
+ }
+ return <><H>Klaster anggota</H><Card>
+ <Muted>Minimal tiga peserta dengan riwayat enam bulan. Label hanya informasi dan tidak menentukan keputusan kredit.</Muted>
+ {error?<Btn onClick={ulang}>Coba lagi</Btn>:!data?<p>Memuat…</p>:Object.entries(data).map(([k,v])=><Row key={k}>{k}<b>{v}</b></Row>)}
+ {s.session.role==="pengelola"&&<Btn disabled={busy} onClick={hitung}>Jalankan klaster</Btn>}</Card></>
+}
 const ROLE_LABEL={pengelola:"Pengelola",pengurus:"Pengurus",pengawas:"Pengawas"};
 export function ProfilStaf(){
  const {s,logout}=useStore(),r=useRouter(),role=s.session?.role;
@@ -139,4 +162,4 @@ export function ProfilStaf(){
   ["Unit kerja",saya?.unit_kerja||"—"],
   ["Status",saya?.aktif===false?"Nonaktif":"Aktif"],
  ].map(([a,b])=><Row key={a}><Muted>{a}</Muted><b>{b}</b></Row>)}</Card>
-  <Btn v="bad" onClick={()=>{logout();r.push("/staf")}}>Keluar</Btn></>}
+  <Audit/><Btn v="bad" onClick={()=>{logout();r.push("/staf")}}>Keluar</Btn></>}
