@@ -48,3 +48,21 @@ Untuk pembagian rentang FE-XX sampai FE-YY antara pemilik repo dan kontributor, 
 ## Pemeriksaan sebelum selesai
 
 Jalankan `npm run dev` untuk uji tab di `/NOMENA/`, lalu `npm run build` dan `git diff --check` dari root repo. Verifikasi layar 360×800, loading, data kosong, kegagalan jaringan, pembatasan peran dan pencegahan submit ganda bila relevan. Repo saat papan dibuat hanya mendefinisikan skrip dev, build dan start. Catat kendala lingkungan seperti akses font secara terpisah dari bug aplikasi.
+
+## Revisi UI/UX dari Figma
+
+[Design System](https://www.figma.com/design/qRMQA8iK7NSdPvV2517euO/NOMENA---WEBSITE-DESIGN?node-id=3-5) · [Mobile Member App](https://www.figma.com/design/qRMQA8iK7NSdPvV2517euO/NOMENA---WEBSITE-DESIGN?node-id=9-2). Gunakan nama layer sebagai acuan, termasuk layar detail di dalam tab. UI-01 sampai UI-10 terpisah dari verifikasi transaksi FE-16. Terapkan aturan perpindahan kartu dengan prefix UI. Hindari perubahan API. Bandingkan dengan desain terbaru sebelum coding.
+
+| Kartu | Layer | Cakupan | Prasyarat |
+|---|---|---|---|
+| UI-01 | Design System 3:5 | Komponen dan navigasi | — |
+| UI-02 | Umum 01, Group 11 | Masuk dan pendaftaran | UI-01 |
+| UI-03 | Anggota 01–03 | Beranda, simulasi dan status | UI-01 |
+| UI-04 | Anggota 04–07 | Simpanan, angsuran, jatuh tempo dan profil | UI-01 |
+| UI-05 | Pengelola 01–02, Pengurus 01, Pengawas 01 | Dashboard staf dan daftar anggota | UI-01 |
+| UI-06 | Pengelola 04–05, Pengurus 02–03, Pengawas 02–03 | Antrean dan detail per tahap | UI-01 |
+| UI-07 | Pengelola 06–07 | Impor dan auto-debit | UI-01 |
+| UI-08 | Pengelola 08–09 | Klaster dan menu lainnya | UI-01 |
+| UI-09 | Pengurus 04–05, Pengawas 04–06 | PerSus, RAT, tunggakan dan audit | UI-01 |
+| UI-10 | Semua frame | Uji visual lintas peran | UI-02 hingga UI-09 |
+
