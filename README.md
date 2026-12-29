@@ -26,16 +26,16 @@ Integrasi frontend dilacak pada papan kanban di [.agents/kanban/](.agents/kanban
 
 - **Autentikasi & sesi** (`/` , `/staf/`, `/daftar/`): login Supabase Auth, lupa/perbarui sandi, deteksi akun belum ditautkan (`403`), dan pemisahan registrasi Auth dari aktivasi anggota.
 - **Anggota**:
-  - Beranda: ringkasan pinjaman aktif, notifikasi, dan status pengajuan.
+  - Beranda: ringkasan pinjaman aktif, **pengingat tenggat pembayaran in-app** (cicilan belum lunas yang lewat jatuh tempo, hari ini, dan H-1 s.d. H-7 WIB), notifikasi, dan status pengajuan.
   - Ajukan pinjaman KTA: simulasi tenor 12/24/36/48 bulan berdasarkan tarif PerSus aktif, pengajuan dengan `request_id`, metode `TRANSFER`/`TUNAI`.
   - Simpanan: saldo per jenis (`POKOK`, `WAJIB`, `SWKP`, `SUKARELA`, `KHUSUS`) yang dihitung dari transaksi `nominal × arah`.
   - Riwayat & profil: pemantauan angsuran serta pengaturan tanggal jatuh tempo (1–28, default 25, terkunci selama ada pengajuan berjalan).
 - **Pengelola**:
-  - Keanggotaan: daftar berhalaman (pagination), verifikasi/aktivasi anggota (`daftar`), ubah profil, penonaktifan (`keluar`), serta catat transaksi setor/tarik simpanan (`setor`, `tarik`).
-  - Analisis & pencairan: analisis kredit, keputusan tahap Pengelola, dan konfirmasi pencairan fisik (`cair`) dengan nomor bukti unik.
+  - Keanggotaan: daftar berhalaman (pagination), pencarian & filter klaster risiko, badge risiko berwarna, verifikasi/aktivasi anggota (`daftar`), ubah profil, penonaktifan (`keluar`), serta catat transaksi setor/tarik simpanan (`setor`, `tarik`).
+  - Analisis & pencairan: analisis kredit (dengan nama peminjam & badge klaster risiko informatif), keputusan tahap Pengelola, dan konfirmasi pencairan fisik (`cair`) dengan nomor bukti unik.
   - Tagihan auto-debit: ekspor tagihan bulanan per tanggal (XLSX/CSV).
   - Mutasi bank: unggah berkas mutasi CSV/XLSX (maks. 2 MB) dan koreksi anomali/belum teridentifikasi.
-  - Klaster risiko: pembaruan klaster risiko (khusus Pengelola, bersifat informasi dengan syarat 6 bulan & minimal 3 peserta).
+  - Klaster risiko (v2): bar distribusi & persentase, tren bulanan (`klaster_riwayat`), daftar anggota dengan pencarian/filter & detail faktor risiko (`klaster_hasil`: skor, rasio telat, kredit baru 6 bln, saldo sukarela, alasan), scaling `log1p` tahan outlier, dan guardrail absolut (tetap bersifat informasi, syarat 6 bulan & minimal 3 peserta). Tombol hitung ulang khusus Pengelola; UI memiliki fallback aman jika migrasi v2 belum dipasang.
 - **Pengurus**:
   - Persetujuan pengajuan tahap Pengurus.
   - Tarif PerSus: daftar tarif aktif/riwayat dan penambahan versi tarif baru per tenor (input persen manusia dikonversi otomatis ke pecahan).
@@ -145,6 +145,7 @@ Konfigurasi situs statis ada di [`next.config.js`](next.config.js) (`output: "ex
 
 ## Catatan pengembangan lanjutan
 
+- Terapkan migrasi klaster v2 (`supabase/migrations/20261229100000_klaster_v2.sql`) ke proyek Supabase cloud lewat `supabase db push` atau SQL Editor, lalu jalankan **Jalankan klaster** sekali sebagai Pengelola agar tabel `klaster_hasil` dan `klaster_riwayat` terisi (Edge Function & `pg_cron` tidak perlu diubah).
 - Lanjutkan revisi UI/UX berdasarkan desain Figma pada kartu **UI-01 s.d. UI-10** di `.agents/kanban/not-started/`; lihat pembagian sprint dan aturan di [.agents/kanban/UI-PROMPTS.md](.agents/kanban/UI-PROMPTS.md).
 - Validasi ulang terhadap lingkungan staging/produksi Supabase cloud sebelum rilis (FE-16 baru diverifikasi terhadap Docker Supabase lokal dan browser mock).
 - Pastikan SMTP, Site URL, dan Redirect URLs Supabase Auth cloud sudah dikonfigurasi sebelum produksi.

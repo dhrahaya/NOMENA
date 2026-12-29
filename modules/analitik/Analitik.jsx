@@ -5,7 +5,7 @@ import {useStore} from "@/lib/store";
 import {api,useBaca,simpanUnduhan} from "@/lib/api";
 import {TENOR_STANDAR,DEFAULT_JASA_PERSEN,formatPersen,validasiTarif,muatAturanTarif} from "@/lib/tarif";
 import {Card,Row,Muted,Tag,Btn,H,Hero,rp,Bars,Seg,Field} from "@/components/ui";
-import {audit,klaster,distribusi,periodeValid,triwulan,ringkas,ekspor} from "@/lib/analitik";
+import {audit,klaster,muatDataKlaster,filterAnggotaKlaster,nadaKlaster,LABEL_KLASTER,periodeValid,triwulan,ringkas,ekspor} from "@/lib/analitik";
 
 export function Kas(){return <Dashboard/>}
 export function Laporan(){return <Dashboard/>}
@@ -135,9 +135,13 @@ export function Tarif(){
     <Row><Muted>Jasa {formatPersen(a.persen_jasa)}</Muted><Muted>SWKP {formatPersen(a.persen_swkp)}</Muted></Row>
    </Card>)}</>}
  </>}
+const WARNA_BAR={TINGGI:"bg-red-500",SEDANG:"bg-amber-400",RENDAH:"bg-green-500","Belum dinilai":"bg-slate-300"};
 export function Lainnya(){
- const {s,toast}=useStore(),[busy,setBusy]=useState(false);
- const {data,error,ulang}=useBaca(()=>distribusi(api),[s.session.user]);
+ const {s,toast}=useStore();
+ const [busy,setBusy]=useState(false);
+ const [labelFilter,setLabelFilter]=useState("SEMUA");
+ const [cari,setCari]=useState("");
+ const {data,error,ulang}=useBaca(()=>muatDataKlaster(api),[s.session.user]);
  async function hitung(){
   setBusy(true);
   try{
@@ -146,10 +150,80 @@ export function Lainnya(){
    ulang();
   }catch(e){toast(e.message)}finally{setBusy(false)}
  }
- return <><H>Klaster anggota</H><Card>
- <Muted>Minimal tiga peserta dengan riwayat enam bulan. Label hanya informasi dan tidak menentukan keputusan kredit.</Muted>
- {error?<Btn onClick={ulang}>Coba lagi</Btn>:!data?<p>Memuat…</p>:Object.entries(data).map(([k,v])=><Row key={k}>{k}<b>{v}</b></Row>)}
- {s.session.role==="pengelola"&&<Btn disabled={busy} onClick={hitung}>Jalankan klaster</Btn>}</Card></>
+ const anggotaTersaring=data?filterAnggotaKlaster(data.anggota,{label:labelFilter,q:cari}):[];
+ return <><H>Klaster anggota</H>
+  <Card>
+   <Muted>Minimal 3 peserta dengan histori 6 bulan (K-Means + scaling log1p + guardrail). Label hanya informasi pendukung dan tidak menentukan keputusan kredit secara otomatis.</Muted>
+   {data?.terakhirDihitung&&<div className="mt-1"><Muted>Terakhir dihitung: {new Date(data.terakhirDihitung).toLocaleString("id-ID")}</Muted></div>}
+   {data&&!data.detailTersedia&&<div className="mt-2 rounded-lg bg-amber-50 p-2 text-[11px] text-amber-800">Rincian faktor risiko &amp; riwayat belum tersedia. Terapkan migrasi klaster v2 di Supabase lalu jalankan klaster sekali.</div>}
+   {error?<Btn onClick={ulang}>Coba lagi</Btn>:!data?<p className="mt-2 text-xs">Memuat…</p>:<div className="mt-2 space-y-2">
+    <Row><Muted>Total anggota aktif</Muted><b>{data.total}</b></Row>
+    {LABEL_KLASTER.map(k=>{
+     const v=data.jumlah[k]||0,pct=data.persen[k]||0;
+     return <div key={k} className="text-xs">
+      <div className="mb-0.5 flex items-center justify-between">
+       <span className="font-medium">{k}</span>
+       <span><b>{v}</b> <Muted>({pct}%)</Muted></span>
+      </div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+       <div className={`h-full rounded-full ${WARNA_BAR[k]}`} style={{width:`${pct}%`}}/>
+      </div>
+     </div>;
+    })}
+   </div>}
+   {s.session.role==="pengelola"&&<Btn disabled={busy} onClick={hitung}>{busy?"Menghitung…":"Jalankan klaster"}</Btn>}
+  </Card>
+  {data?.tren?.length>0&&<>
+   <H>Tren bulanan</H>
+   <Card>
+    {data.tren.slice(0,6).map(t=><div key={t.periode} className="mb-2 last:mb-0 text-xs">
+     <div className="mb-0.5 flex items-center justify-between">
+      <span className="font-medium">{t.periode.slice(0,7)}</span>
+      <Muted>T: {t.TINGGI} · S: {t.SEDANG} · R: {t.RENDAH}</Muted>
+     </div>
+     <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-100">
+      <div className="bg-red-500" style={{width:`${t.total?100*t.TINGGI/t.total:0}%`}}/>
+      <div className="bg-amber-400" style={{width:`${t.total?100*t.SEDANG/t.total:0}%`}}/>
+      <div className="bg-green-500" style={{width:`${t.total?100*t.RENDAH/t.total:0}%`}}/>
+     </div>
+    </div>)}
+   </Card>
+  </>}
+  {data&&<>
+   <H>Daftar anggota ({anggotaTersaring.length})</H>
+   <Field label="Cari nama, NIP, atau unit" placeholder="ketik untuk menyaring" value={cari} onChange={e=>setCari(e.target.value)}/>
+   <div className="mb-2 flex flex-wrap gap-1.5">
+    {["SEMUA",...LABEL_KLASTER].map(k=><button key={k} type="button" onClick={()=>setLabelFilter(k)} className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${labelFilter===k?"border-brand bg-brand text-white":"border-slate-200 bg-white text-slate-600"}`}>{k==="SEMUA"?"Semua":k}</button>)}
+   </div>
+   {anggotaTersaring.length===0&&<Card><Muted>Tidak ada anggota yang cocok.</Muted></Card>}
+   {anggotaTersaring.slice(0,50).map(a=>{
+    const label=a.klaster_risiko??"Belum dinilai";
+    const d=a.detail;
+    return <Card key={a.id_anggota}>
+     <Row>
+      <div>
+       <b>{a.nama_lengkap}</b>
+       <div><Muted>{a.nip_nik} · {a.unit_kerja||"—"} · {a.kategori_anggota}</Muted></div>
+      </div>
+      <Tag t={nadaKlaster(label)}>{label}</Tag>
+     </Row>
+     {d&&<div className="mt-1.5 border-t border-slate-100 pt-1.5 text-[11px] text-slate-600">
+      <div className="grid grid-cols-3 gap-1">
+       <div><Muted>Skor</Muted><div className="font-semibold text-slate-800">{Math.round(Number(d.skor_risiko||0)*100)}/100</div></div>
+       <div><Muted>Telat</Muted><div className="font-semibold text-slate-800">{Math.round(Number(d.rasio_telat||0)*100)}%</div></div>
+       <div><Muted>Kredit 6 bln</Muted><div className="font-semibold text-slate-800">{d.frekuensi_kredit}</div></div>
+      </div>
+      <div className="mt-1 flex items-center justify-between gap-2">
+       <Muted>Sukarela: {rp(Number(d.saldo_sukarela||0))}</Muted>
+       {d.klaster_awal&&d.klaster_awal!==d.klaster&&<span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">Awal: {d.klaster_awal}</span>}
+      </div>
+      {d.alasan&&<div className="mt-1 text-[10px] text-slate-500">{d.alasan}</div>}
+     </div>}
+    </Card>;
+   })}
+   {anggotaTersaring.length>50&&<Card><Muted>Menampilkan 50 dari {anggotaTersaring.length} anggota. Gunakan pencarian atau filter untuk mempersempit.</Muted></Card>}
+  </>}
+ </>
 }
 const ROLE_LABEL={pengelola:"Pengelola",pengurus:"Pengurus",pengawas:"Pengawas"};
 export function ProfilStaf(){

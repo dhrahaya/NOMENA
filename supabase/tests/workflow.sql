@@ -50,6 +50,14 @@ begin
  mulai:=clock_timestamp();
  perform private.klaster();
  perform set_config('test.cluster',(clock_timestamp()-mulai)::text,true);
+ assert (select count(*)>0 from public.klaster_hasil);
+ assert (select count(*)>0 from public.klaster_riwayat);
+ assert not exists(select from public.klaster_hasil where rasio_telat=0 and klaster='TINGGI');
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ set local role authenticated;
+ assert not exists(select from public.klaster_hasil);
+ assert not exists(select from public.klaster_riwayat);
+ reset role;
  select jsonb_build_object('rows',jsonb_agg(jsonb_build_object('nip_nik','TESTX'||i2,'nominal',200000,'tanggal',private.hari(),'referensi','bench'||i2))) into b from generate_series(1,133)i2;
  mulai:=clock_timestamp();
  j:=public.nomena_api(l,'impor',b);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useStore} from "@/lib/store";
 import {api,useBaca} from "@/lib/api";
-import {TENOR_SIMULASI,METODE_PENCAIRAN,LABEL_STATUS_PINJAMAN,buatRequestId,validasiSimulasi,validasiAjukan,muatPinjaman} from "@/lib/pinjaman";
+import {TENOR_SIMULASI,METODE_PENCAIRAN,LABEL_STATUS_PINJAMAN,buatRequestId,validasiSimulasi,validasiAjukan,muatPinjaman,muatSemuaAngsuran,hitungPengingatTenggat} from "@/lib/pinjaman";
 import {JENIS_SIMPANAN,LABEL_JENIS_SIMPANAN,ATURAN_PELEPASAN_SIMPANAN,hitungSaldoPerJenis,muatSemuaSimpanan} from "@/lib/simpanan";
 import {Card,Row,Muted,Tag,Btn,H,Hero,Seg,Field,rp} from "@/components/ui";
 
@@ -12,12 +12,23 @@ export function Beranda(){
  const {status:stSaya,data:saya}=useBaca(()=>api.panggil("saya"),[]);
  const {status:stSimp,data:simpData}=useBaca(()=>muatSemuaSimpanan(api),[]);
  const {status:stPinj,data:pinjData}=useBaca(()=>muatPinjaman(api),[]);
+ const {status:stAng,data:angData,error:errAng,ulang:ulangAng}=useBaca(()=>muatSemuaAngsuran(api),[]);
  const {status:stNotif,data:notifData}=useBaca(()=>api.baca("notifikasi",["id_notifikasi:id","pesan","created_at:waktu"],{dari:0,sampai:19,urut:"id",naik:false}),[]);
  const saldo=hitungSaldoPerJenis(Array.isArray(simpData)?simpData:[]);
  const totalSimpanan=Object.values(saldo).reduce((a,b)=>a+(Number(b)||0),0);
  const ls=Array.isArray(pinjData)?pinjData:[];
+ const pengingat=hitungPengingatTenggat(Array.isArray(angData)?angData:[]);
  const ns=Array.isArray(notifData)?notifData:[];
  return <><Hero small="Total simpanan" big={stSimp==="memuat"?"Memuat...":rp(totalSimpanan)} note={stSaya==="memuat"?"Memuat profil...":`${saya?.nama_lengkap||"Anggota"} · ${saya?.aktif?"Aktif":"Nonaktif"}`}/>
+  {stAng==="gagal"&&<Card><div className="text-xs text-red-700">{errAng?.message||"Gagal memuat jadwal tenggat pembayaran."}</div><Btn v="line" onClick={ulangAng}>Muat ulang</Btn></Card>}
+  {pengingat.length>0&&<>
+   <H>Pengingat tenggat pembayaran</H>
+   {pengingat.map(p=><Card key={p.id_angsuran} className={p.nada==="bad"?"border-red-200 bg-red-50":"border-amber-200 bg-amber-50"}>
+    <Row><b>{p.id_pinjaman} · Cicilan {p.cicilan_ke}</b><Tag t={p.nada}>{p.label}</Tag></Row>
+    <Row><Muted>Jatuh tempo {p.jatuh_tempo}</Muted><b>{rp(p.total)}</b></Row>
+    <Link href="/anggota/riwayat" className="mt-1 inline-block text-[11px] font-semibold text-brand underline">Lihat riwayat angsuran</Link>
+   </Card>)}
+  </>}
   {stPinj==="memuat"&&<Card><Muted>Memuat pinjaman...</Muted></Card>}
   {stPinj!=="memuat"&&ls.length===0&&<Card><Muted>Belum ada pinjaman aktif.</Muted></Card>}
   {ls.map(l=><Card key={l.id_pinjaman}>

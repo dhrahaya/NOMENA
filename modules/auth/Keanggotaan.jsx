@@ -17,6 +17,7 @@ import {
   ATURAN_PELEPASAN_SIMPANAN,
   validasiTransaksiSimpanan,
 } from "@/lib/simpanan";
+import { LABEL_KLASTER, filterAnggotaKlaster, nadaKlaster } from "@/lib/analitik";
 import { useStore } from "@/lib/store";
 import { Card, Row, Muted, Tag, Btn, H, Field } from "@/components/ui";
 
@@ -52,6 +53,7 @@ export function Keanggotaan() {
   const { toast } = useStore();
   const [halaman, setHalaman] = useState(0);
   const [q, setQ] = useState("");
+  const [filterRisiko, setFilterRisiko] = useState("SEMUA");
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(FORM_DAFTAR_AWAL);
   const [galatForm, setGalatForm] = useState("");
@@ -67,15 +69,7 @@ export function Keanggotaan() {
   );
 
   const daftar = Array.isArray(data) ? data : [];
-  const kata = q.trim().toLowerCase();
-  const list = kata
-    ? daftar.filter(
-        (x) =>
-          String(x.nama_lengkap || "").toLowerCase().includes(kata) ||
-          String(x.nip_nik || "").toLowerCase().includes(kata) ||
-          String(x.unit_kerja || "").toLowerCase().includes(kata),
-      )
-    : daftar;
+  const list = filterAnggotaKlaster(daftar, { label: filterRisiko, q });
 
   const set = (k) => (e) => setF((prev) => ({ ...prev, [k]: e.target.value }));
   const setg = (k) => (e) => setG((prev) => ({ ...prev, [k]: e.target.value }));
@@ -285,6 +279,22 @@ export function Keanggotaan() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
+      <div className="mb-2 flex flex-wrap gap-1.5">
+        {["SEMUA", ...LABEL_KLASTER].map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setFilterRisiko(k)}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+              filterRisiko === k
+                ? "border-brand bg-brand text-white"
+                : "border-slate-200 bg-white text-slate-600"
+            }`}
+          >
+            {k === "SEMUA" ? "Semua risiko" : k}
+          </button>
+        ))}
+      </div>
 
       {status === "memuat" && (
         <Card>
@@ -322,8 +332,13 @@ export function Keanggotaan() {
               <b>{x.nama_lengkap}</b>
               <div>
                 <Muted>
-                  {x.nip_nik} · {x.unit_kerja || "—"} · {labelKategori(x.kategori_anggota)} · Risiko {x.klaster_risiko ?? "belum dinilai"}
+                  {x.nip_nik} · {x.unit_kerja || "—"} · {labelKategori(x.kategori_anggota)}
                 </Muted>
+              </div>
+              <div className="mt-1">
+                <Tag t={nadaKlaster(x.klaster_risiko ?? "Belum dinilai")}>
+                  Risiko: {x.klaster_risiko ?? "Belum dinilai"}
+                </Tag>
               </div>
             </div>
             <Tag t={x.aktif ? "ok" : "bad"}>{x.aktif ? "Aktif" : "Nonaktif"}</Tag>

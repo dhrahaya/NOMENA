@@ -8,6 +8,7 @@ import {
   validasiPutus,
   validasiCair,
 } from "@/lib/pinjaman";
+import { nadaKlaster } from "@/lib/analitik";
 import { useStore } from "@/lib/store";
 import { Card, Row, Muted, Tag, Btn, H, Field, rp } from "@/components/ui";
 
@@ -105,6 +106,12 @@ function Item({ p, role, ulang }) {
           Flag plafon khusus (&gt; Rp30.000.000).
         </div>
       )}
+      <Row>
+        <Muted>{p.nama_peminjam ? `Peminjam · ${p.nama_peminjam}` : "Klaster risiko (informatif)"}</Muted>
+        <Tag t={nadaKlaster(p.klaster_risiko ?? "Belum dinilai")}>
+          Risiko: {p.klaster_risiko ?? "Belum dinilai"}
+        </Tag>
+      </Row>
       <Row>
         <Muted>Potongan SWKP</Muted>
         <b>{rp(Number(p.swkp_nominal) || 0)}</b>
