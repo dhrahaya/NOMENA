@@ -18,7 +18,6 @@ import {
   Laporan,
   Npl,
   Tarif,
-  Lainnya,
   ProfilStaf,
 } from "@/modules/analitik/Analitik";
 import { Keanggotaan } from "@/modules/auth/Keanggotaan";
@@ -36,7 +35,6 @@ const SCREENS = {
     analisis: () => <Approval stage={0} />,
     mutasi: Mutasi,
     tagihan: Tagihan,
-    lainnya: Lainnya,
     profil: ProfilStaf,
   },
   pengurus: {
@@ -58,8 +56,13 @@ export default function RoleTabClient() {
   const { role, tab } = useParams(),
     { s, ready } = useStore(),
     r = useRouter();
-  const ok = ready && s.session?.role === role && SCREENS[role]?.[tab];
+  const redirectLainnya = role === "pengelola" && tab === "lainnya";
+  const ok = ready && !redirectLainnya && s.session?.role === role && SCREENS[role]?.[tab];
   useEffect(() => {
+    if (ready && redirectLainnya) {
+      r.replace(s.session?.role === "pengelola" ? "/pengelola/profil" : "/staf");
+      return;
+    }
     if (ready && !ok)
       r.replace(
         s.session
@@ -68,7 +71,7 @@ export default function RoleTabClient() {
             ? "/"
             : "/staf",
       );
-  }, [ready, ok, r, role, s.session]);
+  }, [ready, ok, redirectLainnya, r, role, s.session]);
   if (!ok) return null;
   const Screen = SCREENS[role][tab];
   return (

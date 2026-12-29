@@ -35,7 +35,7 @@ Integrasi frontend dilacak pada papan kanban di [.agents/kanban/](.agents/kanban
   - Analisis & pencairan: analisis kredit (dengan nama peminjam & badge klaster risiko informatif), keputusan tahap Pengelola, dan konfirmasi pencairan fisik (`cair`) dengan nomor bukti unik.
   - Tagihan auto-debit: ekspor tagihan bulanan per tanggal (XLSX/CSV).
   - Mutasi bank: unggah berkas mutasi CSV/XLSX (maks. 2 MB) dan koreksi anomali/belum teridentifikasi.
-  - Klaster risiko (v2): bar distribusi & persentase, tren bulanan (`klaster_riwayat`), daftar anggota dengan pencarian/filter & detail faktor risiko (`klaster_hasil`: skor, rasio telat, kredit baru 6 bln, saldo sukarela, alasan), scaling `log1p` tahan outlier, dan guardrail absolut (tetap bersifat informasi, syarat 6 bulan & minimal 3 peserta). Tombol hitung ulang khusus Pengelola; UI memiliki fallback aman jika migrasi v2 belum dipasang.
+  - Klaster risiko (v2): tersedia di dropdown **Lainnya · Klasterisasi anggota** pada menu **Profil** (dapat diakses ketiga staf; hitung ulang khusus Pengelola). Berisi bar distribusi & persentase, tren bulanan (`klaster_riwayat`), daftar anggota dengan pencarian/filter & detail faktor risiko (`klaster_hasil`: skor, rasio telat, kredit baru 6 bln, saldo sukarela, alasan), scaling `log1p` tahan outlier, dan guardrail absolut (tetap bersifat informasi, syarat 6 bulan & minimal 3 peserta). UI memiliki fallback aman jika migrasi v2 belum dipasang. Rute lama `/pengelola/lainnya` otomatis diarahkan ke `/pengelola/profil`.
 - **Pengurus**:
   - Persetujuan pengajuan tahap Pengurus.
   - Tarif PerSus: daftar tarif aktif/riwayat dan penambahan versi tarif baru per tenor (input persen manusia dikonversi otomatis ke pecahan).
@@ -43,7 +43,7 @@ Integrasi frontend dilacak pada papan kanban di [.agents/kanban/](.agents/kanban
   - Validasi pengajuan tahap Pengawas.
 - **Analitik & Audit (semua staf)**:
   - Kas, NPL, dan Laporan (`modules/analitik/Analitik.jsx`, `lib/analitik.js`): filter rentang tanggal ISO (default triwulan, maks. 366 hari), posisi NPL saat ini, serta ekspor laporan PDF/XLSX/CSV (Pengawas baca saja).
-  - Jejak Audit: baca `audit_log` berhalaman (diurutkan `id_log` menurun, tanpa edit/hapus) dengan pembatasan rincian sensitif.
+  - Jejak Audit: baca `audit_log` berhalaman (diurutkan `id_log` menurun, tanpa edit/hapus) dengan pembatasan rincian sensitif, tersedia di dropdown **Jejak audit** pada menu **Profil**.
 - **Pembersihan demo & cache PWA (FE-16)**: sisa aksi demo di `lib/store.jsx` sudah dihapus, cache `public/sw.js` dibatasi ke aset statis (tidak menyimpan sesi/respons finansial/unduhan), dan alur integrasi end-to-end sudah diverifikasi di Docker Supabase lokal (lihat [Verifikasi FE-16](#verifikasi-fe-16-sebelum-rilis)).
 
 **Alur persetujuan berjenjang:** Anggota mengajukan tiket KTA → **Pengelola** menganalisis dan memutus (`DISETUJUI`/`DITOLAK`) → **Pengurus** memutus → **Pengawas** memutus → **Pengelola** mengonfirmasi pencairan fisik (`cair`) dengan bukti unik. Kontrak lengkap API Edge dan skema database ada di [supabase/README.md](supabase/README.md).

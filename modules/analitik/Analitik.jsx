@@ -48,10 +48,10 @@ function Dashboard({hanyaNpl=false}){
  </>}
  </>
 }
-export function Audit(){
+export function Audit({embedded=false}={}){
  const {s}=useStore(),[page,setPage]=useState(0);
  const {data,error,ulang}=useBaca(()=>audit(api,s.session.role,page),[page,s.session.user]);
- return <><H>Jejak audit</H>
+ return <>{!embedded&&<H>Jejak audit</H>}
  {error?<Btn onClick={ulang}>Gagal memuat. Coba lagi</Btn>:!data?<Muted>Memuat audit…</Muted>:<>
  {!data.rows.length&&<Card>Belum ada aktivitas.</Card>}
  {data.rows.map(x=><Card key={x.id_log}>#{x.id_log} · {x.tabel_terdampak}
@@ -136,7 +136,7 @@ export function Tarif(){
    </Card>)}</>}
  </>}
 const WARNA_BAR={TINGGI:"bg-red-500",SEDANG:"bg-amber-400",RENDAH:"bg-green-500","Belum dinilai":"bg-slate-300"};
-export function Lainnya(){
+export function Lainnya({embedded=false}={}){
  const {s,toast}=useStore();
  const [busy,setBusy]=useState(false);
  const [labelFilter,setLabelFilter]=useState("SEMUA");
@@ -151,7 +151,7 @@ export function Lainnya(){
   }catch(e){toast(e.message)}finally{setBusy(false)}
  }
  const anggotaTersaring=data?filterAnggotaKlaster(data.anggota,{label:labelFilter,q:cari}):[];
- return <><H>Klaster anggota</H>
+ return <>{!embedded&&<H>Klaster anggota</H>}
   <Card>
    <Muted>Minimal 3 peserta dengan histori 6 bulan (K-Means + scaling log1p + guardrail). Label hanya informasi pendukung dan tidak menentukan keputusan kredit secara otomatis.</Muted>
    {data?.terakhirDihitung&&<div className="mt-1"><Muted>Terakhir dihitung: {new Date(data.terakhirDihitung).toLocaleString("id-ID")}</Muted></div>}
@@ -225,6 +225,19 @@ export function Lainnya(){
   </>}
  </>
 }
+function Dropdown({title,hint,children}){
+ const [buka,setBuka]=useState(false);
+ return <details onToggle={e=>setBuka(e.currentTarget.open)} className="mb-2.5 rounded-xl border border-slate-200 bg-white">
+  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden">
+   <div>
+    <div>{title}</div>
+    {hint&&<div className="font-normal"><Muted>{hint}</Muted></div>}
+   </div>
+   <span className={`text-xs text-slate-500 transition-transform ${buka?"rotate-180":""}`}>▾</span>
+  </summary>
+  {buka&&<div className="border-t border-slate-100 p-3 pt-2.5">{children}</div>}
+ </details>;
+}
 const ROLE_LABEL={pengelola:"Pengelola",pengurus:"Pengurus",pengawas:"Pengawas"};
 export function ProfilStaf(){
  const {s,logout}=useStore(),r=useRouter(),role=s.session?.role;
@@ -236,4 +249,6 @@ export function ProfilStaf(){
   ["Unit kerja",saya?.unit_kerja||"—"],
   ["Status",saya?.aktif===false?"Nonaktif":"Aktif"],
  ].map(([a,b])=><Row key={a}><Muted>{a}</Muted><b>{b}</b></Row>)}</Card>
-  <Audit/><Btn v="bad" onClick={()=>{logout();r.push("/staf")}}>Keluar</Btn></>}
+  <Dropdown title="Lainnya · Klasterisasi anggota" hint="Distribusi, tren bulanan &amp; rincian risiko (informatif)"><Lainnya embedded/></Dropdown>
+  <Dropdown title="Jejak audit" hint="Riwayat aktivitas sistem"><Audit embedded/></Dropdown>
+  <Btn v="bad" onClick={()=>{logout();r.push("/staf")}}>Keluar</Btn></>}
