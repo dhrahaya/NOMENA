@@ -19,7 +19,7 @@ import {
 } from "@/lib/simpanan";
 import { LABEL_KLASTER, filterAnggotaKlaster, nadaKlaster } from "@/lib/analitik";
 import { useStore } from "@/lib/store";
-import { Card, Row, Muted, Tag, Btn, H, Field } from "@/components/ui";
+import { Card, Row, Muted, Tag, Btn, H, Field, rp } from "@/components/ui";
 
 const FORM_DAFTAR_AWAL = {
   email: "",
@@ -151,9 +151,11 @@ export function Keanggotaan() {
     }
     setSedang(true);
     try {
-      await api.panggil(cek.aksi, cek.payload);
+      const hasil = await api.panggil(cek.aksi, cek.payload);
       toast(
-        cek.aksi === "setor"
+        hasil?.jumlah_lunas > 0
+          ? `${hasil.jumlah_lunas} cicilan lunas. Potongan ${rp(hasil.dipotong)}. Sisa setoran ${rp(hasil.sisa_setoran)}.`
+          : cek.aksi === "setor"
           ? "Setoran simpanan berhasil dicatat."
           : "Penarikan simpanan berhasil dicatat.",
       );
@@ -411,6 +413,13 @@ export function Keanggotaan() {
                 </select>
               </label>
               <Muted>{ATURAN_PELEPASAN_SIMPANAN[tk.jenis]}</Muted>
+              {tk.aksi === "setor" && tk.jenis === "SUKARELA" && (
+                <Muted>
+                  Setoran ini otomatis melunasi cicilan lewat jatuh tempo, mulai
+                  dari yang tertua. Jika sisanya kurang untuk satu cicilan penuh,
+                  sisanya masuk ke saldo sukarela. Saldo lama tetap utuh.
+                </Muted>
+              )}
               <Field
                 label="Nominal (Rp)"
                 type="number"
