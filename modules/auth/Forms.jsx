@@ -22,8 +22,8 @@ function PerbaruiSandiForm(){
   }finally{setBusy(false)}};
  return <form onSubmit={submit} className="p-4 pt-8">
   <Hero small="Koperasi Karyawan Luminitu" big="Perbarui kata sandi" note="Masukkan kata sandi baru untuk akun Anda"/>
-  <Field label="Kata sandi baru" type="password" value={p} onChange={e=>setP(e.target.value)} placeholder="Minimal 6 karakter" autoComplete="new-password"/>
-  <Field label="Konfirmasi kata sandi" type="password" value={p2} onChange={e=>setP2(e.target.value)} placeholder="Ulangi kata sandi" autoComplete="new-password"/>
+  <Field label="Kata sandi baru" type="password" required minLength={6} value={p} onChange={e=>setP(e.target.value)} placeholder="Minimal 6 karakter" autoComplete="new-password"/>
+  <Field label="Konfirmasi kata sandi" type="password" required value={p2} onChange={e=>setP2(e.target.value)} placeholder="Ulangi kata sandi" autoComplete="new-password"/>
   <Btn type="submit" disabled={busy}>{busy?"Menyimpan…":"Simpan kata sandi"}</Btn>
   <button type="button" onClick={selesaiPemulihan} className="mt-2 w-full rounded-lg border border-slate-200 bg-white py-2.5 text-center text-sm font-semibold text-slate-600">Batal</button>
  </form>}
@@ -42,7 +42,7 @@ function LupaSandiForm({onBatal}){
   <Hero small="Koperasi Karyawan Luminitu" big="Lupa kata sandi" note="Kami kirim tautan pemulihan ke email Anda"/>
   {kirim
    ?<Card><b>Tautan terkirim</b><div><Muted>Buka kotak masuk <b className="break-all">{e.trim()}</b> dan ikuti tautan untuk membuat kata sandi baru. Periksa juga folder spam.</Muted></div></Card>
-   :<Field label="Email" type="email" value={e} onChange={ev=>setE(ev.target.value)} placeholder="nama@contoh.id" autoComplete="email"/>}
+   :<Field label="Email" type="email" required value={e} onChange={ev=>setE(ev.target.value)} placeholder="nama@contoh.id" autoComplete="email"/>}
   {!kirim&&<Btn type="submit" disabled={busy}>{busy?"Mengirim…":"Kirim tautan pemulihan"}</Btn>}
   <button type="button" onClick={onBatal} className="mt-2 block w-full rounded-lg border border-brand bg-white py-2.5 text-center text-sm font-semibold text-brand">‹ Kembali ke login</button>
  </form>}
@@ -63,8 +63,8 @@ export function LoginForm({staf}){
  return <form onSubmit={submit} className="p-4 pt-8">
   <Hero small="Koperasi Karyawan Luminitu" big={staf?"NOMENA Staf":"NOMENA"} note={staf?"Pengelola, Pengurus, dan Pengawas":"Simpan pinjam PLN Semarang"}/>
   {pesan?<p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[12px] text-amber-800">{pesan}</p>:null}
-  <Field label="Email" type="email" value={u} onChange={e=>setU(e.target.value)} placeholder="nama@contoh.id" autoComplete="email"/>
-  <Field label="Kata sandi" type="password" value={p} onChange={e=>setP(e.target.value)} placeholder="Kata sandi" autoComplete="current-password"/>
+  <Field label="Email" type="email" required value={u} onChange={e=>setU(e.target.value)} placeholder="nama@contoh.id" autoComplete="email"/>
+  <Field label="Kata sandi" type="password" required value={p} onChange={e=>setP(e.target.value)} placeholder="Kata sandi" autoComplete="current-password"/>
   <Btn type="submit" disabled={busy}>{busy?"Memproses…":(staf?"Masuk staf":"Masuk")}</Btn>
   <button type="button" onClick={()=>setLupa(true)} className="mt-1 w-full py-2 text-center text-[12px] font-semibold text-brand">Lupa kata sandi?</button>
   {staf?<Link href="/" className="mt-2 block w-full rounded-lg border border-brand bg-white py-2.5 text-center text-sm font-semibold text-brand">‹ Login anggota</Link>
@@ -95,9 +95,9 @@ export function DaftarForm(){
   </div>;
  return <form onSubmit={submit} className="p-4 pt-8">
   <Hero small="Koperasi Karyawan Luminitu" big="Daftar anggota" note="Akun aktif setelah email dikonfirmasi dan diverifikasi Pengelola"/>
-  <Field label="Email" type="email" value={e} onChange={ev=>setE(ev.target.value)} placeholder="nama@contoh.id" autoComplete="email"/>
-  <Field label="Kata sandi" type="password" value={p} onChange={ev=>setP(ev.target.value)} placeholder="Minimal 6 karakter" autoComplete="new-password"/>
-  <Field label="Konfirmasi kata sandi" type="password" value={p2} onChange={ev=>setP2(ev.target.value)} placeholder="Ulangi kata sandi" autoComplete="new-password"/>
+  <Field label="Email" type="email" required value={e} onChange={ev=>setE(ev.target.value)} placeholder="nama@contoh.id" autoComplete="email"/>
+  <Field label="Kata sandi" type="password" required minLength={6} value={p} onChange={ev=>setP(ev.target.value)} placeholder="Minimal 6 karakter" autoComplete="new-password"/>
+  <Field label="Konfirmasi kata sandi" type="password" required value={p2} onChange={ev=>setP2(ev.target.value)} placeholder="Ulangi kata sandi" autoComplete="new-password"/>
   <Card><Muted>Data keanggotaan (NIK, kategori, unit, rekening) didaftarkan Pengelola setelah email dikonfirmasi.</Muted></Card>
   <Btn type="submit" disabled={busy}>{busy?"Mendaftarkan…":"Daftar"}</Btn>
   <Link href="/" className="mt-2 block w-full rounded-lg border border-brand bg-white py-2.5 text-center text-sm font-semibold text-brand">Kembali ke login</Link>

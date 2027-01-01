@@ -84,3 +84,15 @@ test("FE-06: muatDaftarAnggota memakai kolom eksplisit dan pagination range", as
     naik: true,
   });
 });
+
+test("TC-06: validasiDaftar dan validasiProfil menolak unit selain PLN Semarang", () => {
+  const daftar = validasiDaftar({
+    email: "user@example.id", nip_nik: "AB001", nama: "Budi", kategori: "AKTIF_PLN",
+    unit: "PLN Jakarta", rekening: "001234567890", bukti: "BUKTI-001",
+  });
+  assert.equal(daftar.ok, false);
+  assert.match(daftar.error, /PLN Semarang/);
+  const profil = validasiProfil({ id_anggota: "A1", nama: "Budi", kategori: "TAD", unit: "PLN Jakarta" });
+  assert.equal(profil.ok, false);
+  assert.match(profil.error, /PLN Semarang/);
+});

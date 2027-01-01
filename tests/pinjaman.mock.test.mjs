@@ -122,3 +122,12 @@ test("muatSemuaAngsuran melakukan pagination sampai halaman terakhir", async () 
   assert.deepEqual(panggilan[0].opsi, { dari: 0, sampai: 1, urut: "id_angsuran", naik: true });
   assert.deepEqual(panggilan[1].opsi, { dari: 2, sampai: 3, urut: "id_angsuran", naik: true });
 });
+
+test("TC-10: validasiSimulasi menolak plafon nol dan negatif, tetap menerima pemisah ribuan", () => {
+  for (const v of [0, "", -1, "-1", "-5000000"]) {
+    const r = validasiSimulasi({ plafon: v, tenor: 12 });
+    assert.equal(r.ok, false);
+    assert.match(r.error, /lebih dari Rp0/);
+  }
+  assert.equal(validasiSimulasi({ plafon: "12.000.000", tenor: 12 }).payload.plafon, 12000000);
+});

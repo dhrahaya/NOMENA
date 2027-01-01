@@ -225,6 +225,7 @@ export function Keanggotaan() {
               label="Unit kerja"
               placeholder="PLN Semarang"
               value={f.unit}
+              readOnly
               onChange={set("unit")}
               disabled={sedang}
             />
@@ -459,6 +460,7 @@ export function Keanggotaan() {
               <Field
                 label="Unit kerja"
                 value={g.unit}
+                readOnly
                 onChange={setg("unit")}
                 disabled={sedang}
               />

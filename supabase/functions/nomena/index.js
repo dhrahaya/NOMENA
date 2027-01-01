@@ -182,6 +182,9 @@ export async function handler(req) {
         if (data.code === "42501") bad("Akses ditolak", 403);
         if (data.code === "23505") bad("Referensi duplikat", 409);
         if (data.code === "P0001") bad(data.message);
+        if (["23503", "23514"].includes(data.code) && ["daftar", "profil"].includes(args?.aksi)) {
+          bad("Kategori atau unit tidak memenuhi syarat keanggotaan tertutup (AKTIF_PLN, PENSIUNAN, atau TAD di PLN Semarang)");
+        }
         if (res.status >= 500) bad("Layanan database gagal", 503);
         bad("Periksa data dan status transaksi");
       }
