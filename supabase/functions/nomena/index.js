@@ -131,7 +131,8 @@ export async function output(rows, format) {
     sheet.getRow(1).font = { bold: true };
     sheet.columns.forEach((c) => c.width = 24);
     body = await book.xlsx.writeBuffer();
-    type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    // supabase-js hanya membaca octet-stream/pdf sebagai Blob; tipe lain dibaca teks (xlsx rusak).
+    type = "application/octet-stream";
   } else if (format === "pdf") {
     const doc = await PDFDocument.create();
     let page, y = 0;

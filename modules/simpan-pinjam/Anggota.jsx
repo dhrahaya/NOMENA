@@ -40,7 +40,7 @@ export function Beranda(){
   <H>Pemberitahuan</H>
   {stNotif==="memuat"&&<Card><Muted>Memuat pemberitahuan...</Muted></Card>}
   {stNotif!=="memuat"&&ns.length===0&&<Card><Muted>Belum ada pemberitahuan.</Muted></Card>}
-  {ns.map(n=><Card key={n.id_notifikasi}><div>{typeof n.pesan==="string"?n.pesan:n.pesan?.status?"Pinjaman "+n.pesan.pinjaman+" · "+n.pesan.status:"Mutasi "+n.pesan?.periode+" · "+rp(Number(n.pesan?.wajib)+Number(n.pesan?.angsuran))}</div><Muted>{n.created_at?new Date(n.created_at).toLocaleString("id-ID"):""}</Muted></Card>)}
+  {ns.map(n=><Card key={n.id_notifikasi}><div>{typeof n.pesan==="string"?n.pesan:n.pesan?.status?"Pinjaman "+n.pesan.pinjaman+" · "+n.pesan.status:"Mutasi "+n.pesan?.periode+" · Wajib "+rp(Number(n.pesan?.wajib)||0)+" · Angsuran "+rp(Number(n.pesan?.angsuran)||0)}</div><Muted>{n.created_at?new Date(n.created_at).toLocaleString("id-ID"):""}</Muted></Card>)}
  </>}
 
 export function Ajukan(){

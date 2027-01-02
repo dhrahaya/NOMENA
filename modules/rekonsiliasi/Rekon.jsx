@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
 import {api,simpanUnduhan,useBaca} from "@/lib/api";
-import {FORMAT_TAGIHAN,CONTOH_HEADER_MUTASI,KOLOM_MUTASI_BANK,periodeBulanIni,validasiTagihan,namaBerkasTagihan,validasiBerkasMutasi,validasiKoreksiMutasi} from "@/lib/rekonsiliasi";
+import {FORMAT_TAGIHAN,CONTOH_HEADER_MUTASI,muatSemuaMutasi,periodeBulanIni,validasiTagihan,namaBerkasTagihan,validasiBerkasMutasi,validasiKoreksiMutasi} from "@/lib/rekonsiliasi";
 import {useStore} from "@/lib/store";
 import {Card,Row,Muted,Tag,Btn,H,Field,rp} from "@/components/ui";
 export function Mutasi(){
@@ -11,7 +11,7 @@ export function Mutasi(){
  const [galat,setGalat]=useState("");
  const [koreksiId,setKoreksiId]=useState(null);
  const [fk,setFk]=useState({alasan:"",nip_nik:"",rekening:"",periode:periodeBulanIni()});
- const {status,data,error,ulang}=useBaca(()=>api.baca("mutasi_bank",KOLOM_MUTASI_BANK,{dari:0,sampai:99,urut:"id_mutasi",naik:false}),[]);
+ const {status,data,error,ulang}=useBaca(()=>muatSemuaMutasi(api),[]);
  const baris=Array.isArray(data)?data:[];
  const hitung=st=>baris.filter(r=>r.status===st).length;
 
